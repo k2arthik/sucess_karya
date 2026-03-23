@@ -4,15 +4,12 @@
 {% load static %}
 <section class="sacred-services" id="pooja-services">
 
-    <!-- Dark Temple Wall Background -->
-    <div class="temple-wall-bg"></div>
-
     <div class="container" style="position: relative; z-index: 5;">
 
         <!-- Header -->
         <div class="services-header">
             <span class="sub-heading">Sacred Offerings</span>
-            <h2 class="main-heading" style="font-family: 'Cinzel', serif;">Divine Pooja Services </h2>
+            <h2 class="main-heading">Divine Pooja Services</h2>
             <div class="header-ornament">
                 <span class="ornament-line"></span>
                 <span class="ornament-symbol">ॐ</span>
@@ -20,32 +17,48 @@
             </div>
         </div>
 
-        <!-- Services Grid (Gallery Style) -->
-        <div class="service-gallery-grid">
-            {% for service in featured_services %}
-            <div class="service-frame">
-                <div class="frame-inner">
-                    <img src="{% if service.image %}{{ service.image }}{% else %}{% static 'images/poojaser.png' %}{% endif %}"
-                        alt="{{ service.title }}" class="service-img">
-                    <div class="service-overlay">
-                        <div class="overlay-content">
-                            <h3>{{ service.title }}</h3>
-                            <a href="{% url 'service_detail' service_slug=service.slug %}" class="btn-service">Book Seva</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% empty %}
-            <div style="color:#F5E8BF; text-align:center; grid-column: 1 / -1;">
-                Services will appear here once they are added.
-            </div>
+        <!-- Category Filters -->
+        <div class="category-filters-container">
+            {% for category in service_categories %}
+            {% if category.top_services %}
+            <button class="category-btn {% if forloop.first %}active{% endif %}" data-filter="cat-{{ category.slug }}">{{ category.name }}</button>
+            {% endif %}
             {% endfor %}
         </div>
 
+        <!-- Services Grid (Modern Full-Image Card Style) -->
+        <div class="service-gallery-grid" id="serviceGrid">
+            {% for category in service_categories %}
+            {% for service in category.top_services %}
+            <!-- Dynamic Card -->
+            <article class="service-card modern-card" data-category="cat-{{ category.slug }}">
+                <img src="{% if service.image %}{{ service.image.url }}{% else %}{% static 'images/poojaser.png' %}{% endif %}" alt="{{ service.title }}" class="card-img">
+                <div class="card-title-default">
+                    <h3>{{ service.title }}</h3>
+                </div>
+                <div class="card-overlay">
+                    <span class="category-label">{{ category.name }}</span>
+                    <h3>{{ service.title }}</h3>
+                    <div class="card-hover-content">
+                        <p class="service-description">{{ service.short_description|truncatewords:10 }}</p>
+                        <a href="{% url 'service_detail' service_slug=service.slug %}" class="btn-book-now">Book Now <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+            {% endfor %}
+            
+            {% if not service_categories %}
+            <div style="grid-column: 1/-1; text-align: center; color: #840606;">
+                <p>Divine services are being updated. Please check back shortly.</p>
+            </div>
+            {% endif %}
+        </div>
+
         <!-- View All Button -->
-        <div style="text-align: center; margin-top: 60px;">
-            <a href="/services/" class="btn-view-all">
-                <span>View All Services</span>
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="/services/" class="btn-view-all-modern">
+                <span>Explore All Services</span>
                 <i class="fas fa-arrow-right"></i>
             </a>
         </div>
@@ -56,232 +69,332 @@
 <style>
     .sacred-services {
         position: relative;
-        padding: 80px 0;
-        background: linear-gradient(rgba(132, 6, 6, 0.9), rgba(132, 6, 6, 0.95));
+        padding: 40px 0 50px 0; /* Adjusted from 50px */
+        background-color: #FFFDF5;
         overflow: hidden;
     }
 
-    /* Temple Wall Texture */
-    .temple-wall-bg {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: url('/static/images/bgdesign2.jpeg');
-        background-size: cover;
-        background-attachment: fixed;
-        z-index: 1;
-        opacity: 0.15;
-        mix-blend-mode: overlay;
-    }
-
-    /* Header Styling */
+    /* Header Styling Update */
     .services-header {
         text-align: center;
-        margin-bottom: 70px;
+        margin-bottom: 30px; /* Reduced from 40px */
     }
 
     .sub-heading {
         font-family: 'Cinzel', serif;
-        color: #D4AF37;
+        color: #840606; /* Red instead of gold */
         letter-spacing: 4px;
         text-transform: uppercase;
         font-size: 0.9rem;
         display: block;
-        margin-bottom: 10px;
+        margin-bottom: 15px;
     }
 
     .main-heading {
-        font-family: 'Rozha One', serif;
-        color: #f8e6c8;
-        font-size: 3rem;
-        margin-bottom: 20px;
-    }
-
-    .text-gold {
-        color: #D4AF37;
-        text-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+         font-family: 'Cinzel', serif;
+        color: #333;
+        font-size: 3.5rem !important;
+        margin-bottom: 25px;
+        font-weight: 700;
+        background: #800000;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        display: inline-block;
     }
 
     .header-ornament {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 15px;
+        gap: 20px;
     }
 
     .ornament-line {
-        height: 1px;
-        width: 80px;
-        background: linear-gradient(90deg, transparent, #D4AF37, transparent);
+        height: 2px;
+        width: 100px;
+        background: linear-gradient(90deg, transparent, #840606, transparent);
     }
 
     .ornament-symbol {
-        color: #FF9933;
-        font-size: 1.5rem;
+        color: #840606;
+        font-size: 1.8rem;
+    }
+
+    /* --- Category Filters --- */
+    .category-filters-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 40px;
+    }
+
+    .category-btn {
+        background: transparent;
+        border: 1px solid #840606;
+        color: #840606;
+        padding: 8px 20px;
+        border-radius: 5px; /* Boxy look similar to the user's reference */
+        font-family: 'Inter', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .category-btn:hover {
+        background: rgba(132, 6, 6, 0.05);
+    }
+
+    .category-btn.active {
+        background: #840606; /* Solid color for active state mapped to project's primary */
+        color: #FFFCF5;
+        border-color: #840606;
+        box-shadow: 0 4px 10px rgba(132, 6, 6, 0.2);
     }
 
     /* --- Service Gallery Grid --- */
     .service-gallery-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 20px;
+        grid-template-columns: repeat(4, 1fr); /* 4 columns for narrower, more rectangular cards */
+        gap: 25px;
         padding: 0 20px;
         max-width: 1400px;
         margin: 0 auto;
     }
 
-    /* --- Service Frame --- */
-    .service-frame {
-        background: linear-gradient(145deg, #B71C1C, #1a0505);
-        padding: 10px;
-        /* The Frame */
-        border-radius: 10px;
-        box-shadow:
-            0 10px 30px rgba(0, 0, 0, 0.5),
-            inset 0 0 20px rgba(0, 0, 0, 0.8);
-        border: 1px solid #D32F2F;
-        transition: transform 0.4s ease;
-
+    @media (max-width: 1200px) {
+        .service-gallery-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 900px) {
+        .service-gallery-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+        .service-gallery-grid { grid-template-columns: 1fr; }
+        .main-heading { font-size: 2.5rem; }
     }
 
-    .service-frame:hover {
-        transform: translateY(-8px);
-        border-color: #D32F2F;
-        box-shadow: 0 15px 40px rgba(183, 28, 28, 0.2);
+    /* Hide cards completely when filtered out */
+    .modern-card.hidden {
+        display: none !important;
     }
 
-    .frame-inner {
+    /* --- Modern Card Structure (Full Image Hover) --- */
+    .modern-card {
         position: relative;
-        width: 100%;
-        height: 340px;
+        border-radius: 15px;
         overflow: hidden;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: #000;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        display: block;
+        height: 380px; /* Minimal rectangular height */
+        border: none;
+        background-color: #000;
     }
 
-    .service-img {
+    .modern-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-img {
+        position: absolute;
+        top: 0;
+        left: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
-        opacity: 1;
-        transition: transform 1s ease;
+        transition: transform 0.6s ease, filter 0.6s ease;
+        z-index: 0;
     }
 
-    .service-frame:hover .service-img {
-        transform: scale(1.05);
+    .modern-card:hover .card-img {
+        transform: scale(1.1);
+        filter: brightness(0.8);
     }
 
-    /* --- Overlay Content --- */
-    .service-overlay {
+    /* --- Overlays --- */
+    .card-overlay {
         position: absolute;
-        inset: 0;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 60%);
-        display: flex;
-        align-items: flex-end;
-        padding: 20px;
-        transition: opacity 0.4s ease;
-    }
-
-    .service-frame:hover .service-overlay {
-        background: linear-gradient(to top, rgba(183, 28, 28, 0.8) 0%, transparent 100%);
-    }
-
-    .overlay-content {
-        transform: translateY(10px);
-        transition: transform 0.4s ease;
-        text-align: center;
+        bottom: -200px;
+        left: 0;
         width: 100%;
+        background: linear-gradient(to top, rgba(255, 248, 220, 0.98) 0%, rgba(255, 248, 220, 0.98) 50%, rgba(0,0,0,0) 100%);
+        padding: 60px 20px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center; /* Centered alignment for elegance */
+        text-align: center;
+        color: #FFF;
+        transition: bottom 0.5s ease;
+        z-index: 2;
     }
 
-    .service-frame:hover .overlay-content {
-        transform: translateY(0);
+    .modern-card:hover .card-overlay {
+        bottom: 0;
     }
 
-    .sanskrit-tag {
-        display: inline-block;
-        font-family: 'Noto Sans Devanagari', sans-serif;
-        color: #FF9933;
-        font-size: 1rem;
+    /* Fixed title always visible at the bottom before hover */
+    .card-title-default {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        padding: 20px;
+        background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+        transition: opacity 0.4s ease, bottom 0.4s ease;
+        z-index: 1;
+        text-align: center;
+    }
+
+    .modern-card:hover .card-title-default {
+        opacity: 0;
+        bottom: -20px;
+    }
+    
+    .card-title-default h3 {
+        font-family: 'Cinzel', serif;
+        color: #FFD700; /* Yellow when not hovered */
+        font-size: 1.4rem;
+        margin: 0;
+        font-weight: 700;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+
+    .category-label {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        color: #fff;
+        background: rgba(132, 6, 6, 0.9);
+        padding: 5px 12px;
+        border-radius: 50px;
         margin-bottom: 10px;
         letter-spacing: 1px;
     }
 
-    .overlay-content h3 {
-        font-family: 'Rozha One', serif;
-        color: #fff;
-        font-size: 1.6rem;
-        margin-bottom: 20px;
-        line-height: 1.2;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        min-height: 3.6rem;
-    }
-
-    .btn-service {
-        display: inline-block;
-        padding: 10px 25px;
-        background: transparent;
-        border: 1px solid #D4AF37;
-        color: #D4AF37;
+    .card-overlay h3 {
         font-family: 'Cinzel', serif;
-        text-transform: uppercase;
-        font-size: 0.8rem;
-        letter-spacing: 2px;
+        color: #800000; /* Deep Crimson text to contrast with cream overlay */
+        font-size: 1.4rem;
+        margin: 0;
+        font-weight: 700;
+        line-height: 1.3;
+        text-shadow: none; /* Removed shadow since it's on a light background */
+    }
+
+    .card-hover-content {
+        max-height: 200px;
+        opacity: 1;
+        overflow: hidden;
+        margin-top: 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .service-description {
+        font-size: 0.85rem;
+        color: #333;
+        line-height: 1.5;
+        margin-bottom: 15px;
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* --- Primary Button --- */
+    .btn-book-now {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: linear-gradient(to right, #840606, #FFB300);
+        color: #FFFFFF;
         text-decoration: none;
-        transition: all 0.4s;
-        border-radius: 4px;
+        border-radius: 8px;
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        font-size: 0.8rem;
+        transition: all 0.3s ease;
+        margin-top: auto;
     }
 
-    .btn-service:hover {
-        background: #D4AF37;
-        color: #2c0e0e;
-        box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
-        transform: scale(1.05);
+    .btn-book-now:hover {
+        filter: brightness(1.1);
+        color: #FFF;
+        box-shadow: 0 4px 12px rgba(132, 6, 6, 0.2);
     }
 
-    /* --- View All Button --- */
-    .btn-view-all {
+    /* --- Explore Button --- */
+    .btn-view-all-modern {
         display: inline-flex;
         align-items: center;
-        gap: 12px;
-        padding: 18px 45px;
-        border: 2px solid #D4AF37;
-        color: #F5E8BF;
-        background: transparent;
+        gap: 15px;
+        padding: 15px 40px;
+        background: #840606;
+        color: #FFFFFF;
         border-radius: 50px;
         text-decoration: none;
         font-family: 'Cinzel', serif;
-        font-weight: bold;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 2px;
-        transition: all 0.4s;
-        position: relative;
-        overflow: hidden;
-        z-index: 1;
+        letter-spacing: 1px;
+        transition: all 0.3s;
     }
 
-    .btn-view-all:hover {
-        color: #2c0e0e;
-        background: #D4AF37;
-        box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
-    }
-
-    @media (max-width: 768px) {
-        .main-heading {
-            font-size: 2.2rem;
-        }
-
-        .service-gallery-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .frame-inner {
-            height: 350px;
-        }
+    .btn-view-all-modern:hover {
+        background: #333;
+        transform: scale(1.05);
+        color: #FFF;
     }
 </style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const buttons = document.querySelectorAll(".category-btn");
+    const cards = document.querySelectorAll(".modern-card");
+
+    function filterCards(filterCategory) {
+        let visibleCount = 0;
+        const MAX_CARDS = 4; // Ensure only up to 4 cards are shown per user request
+        
+        cards.forEach((card) => {
+            const cardCategory = card.getAttribute("data-category");
+            
+            // Match category or "all"
+            if (filterCategory === "all" || filterCategory === cardCategory) {
+                if (visibleCount < MAX_CARDS) {
+                    card.classList.remove("hidden");
+                    visibleCount++;
+                } else {
+                    card.classList.add("hidden"); // Exceeded max 4
+                }
+            } else {
+                card.classList.add("hidden");
+            }
+        });
+    }
+
+    // Default initialization (initial filter based on the active button)
+    const activeBtn = document.querySelector(".category-btn.active");
+    if (activeBtn) {
+        filterCards(activeBtn.getAttribute("data-filter"));
+    } else {
+        filterCards("all");
+    }
+
+    buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            // Remove active class from all
+            buttons.forEach(b => b.classList.remove("active"));
+            // Add to clicked
+            btn.classList.add("active");
+
+            // Filter
+            const filterValue = btn.getAttribute("data-filter");
+            filterCards(filterValue);
+        });
+    });
+});
+</script>

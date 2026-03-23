@@ -1,0 +1,196 @@
+<!-- ===================================== -->
+<!-- HOME PAGE - FAQS SECTION -->
+<!-- ===================================== -->
+{% load static %}
+<section class="home-faqs-section" id="faqs">
+    <!-- Continuing the background pattern minimally -->
+    <div class="pattern-layer mandala-bg" style="opacity: 0.03; z-index: 1;"></div>
+    
+    <div class="container" style="position: relative; z-index: 2; max-width: 900px;">
+        
+        <!-- Header -->
+        <div class="section-header text-center" style="margin-bottom: 30px; text-align: center;">
+            <h2 class="main-heading" style="font-family: 'Cinzel', serif; color: #333; font-size: 2.2rem; margin-bottom: 10px; font-weight: 700; background: #800000; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; display: inline-block; white-space: nowrap;">Frequently Asked Questions</h2>
+        </div>
+
+        <!-- FAQ Accordion Container -->
+        <div class="faq-accordion">
+            {% if faqs %}
+                {% for faq in faqs %}
+                <!-- FAQ Item -->
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span class="faq-title">{{ faq.question }}</span>
+                        <span class="faq-icon"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer">
+                        <p>{{ faq.answer|linebreaksbr }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; color: #777; padding: 40px;">
+                    <p>FAQs are being prepared for your guidance.</p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+<style>
+    /* Section Styling */
+    .home-faqs-section {
+        background: #FFFDF5; /* Applied consistent section background */
+        padding: 50px 0 50px 0; /* Adjusted from 10px 0 50px 0 */
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Accordion Container */
+    .faq-accordion {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    /* Individual FAQ Item */
+    .faq-item {
+        background: #fff;
+        border: 1px solid rgba(132, 6, 6, 0.2);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+    }
+
+    .faq-item:hover {
+        border-color: rgba(212, 175, 55, 0.6);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Active State for FAQ Item */
+    .faq-item.active {
+        border-color: #840606;
+        box-shadow: 0 10px 30px rgba(132, 6, 6, 0.08);
+    }
+
+    /* Question Button */
+    .faq-question {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 20px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.3s ease;
+    }
+
+    .faq-title {
+        font-family: 'Cinzel', serif;
+        font-size: 1rem;
+        font-weight: 700;
+        color: #1a0000;
+        transition: color 0.3s ease;
+    }
+
+    .faq-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.1);
+        color: #840606;
+        font-size: 0.9rem;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* Active styling on button */
+    .faq-item.active .faq-question {
+        background: rgba(212, 175, 55, 0.03);
+    }
+
+    .faq-item.active .faq-title {
+        color: #840606;
+    }
+
+    .faq-item.active .faq-icon {
+        background: #840606;
+        color: #FFD700;
+        transform: rotate(180deg);
+    }
+
+    /* Answer Container */
+    .faq-answer {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s ease-in-out, padding 0.5s ease-in-out;
+        background: rgba(212, 175, 55, 0.01);
+    }
+
+    .faq-item.active .faq-answer {
+        max-height: 600px; /* Increased to allow large texts */
+        padding: 0 20px 20px 20px;
+    }
+
+    .faq-answer p {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.85rem;
+        color: #555;
+        line-height: 1.7;
+        margin: 0;
+        border-top: 1px solid rgba(212, 175, 55, 0.2);
+        padding-top: 12px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .faq-question {
+            padding: 16px 20px;
+        }
+        
+        .faq-title {
+            font-size: 1.05rem;
+            padding-right: 15px;
+        }
+
+        .faq-item.active .faq-answer {
+            padding: 0 20px 20px 20px;
+        }
+        
+        .main-heading {
+            white-space: normal !important;
+            font-size: 1.8rem !important;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const faqItems = document.querySelectorAll('.faq-item');
+        
+        faqItems.forEach(item => {
+            const questionBtn = item.querySelector('.faq-question');
+            
+            questionBtn.addEventListener('click', () => {
+                // Check if currently active
+                const isActive = item.classList.contains('active');
+                
+                // Close all other items for accordion behavior (optional, remove for independent toggling)
+                faqItems.forEach(otherItem => {
+                    otherItem.classList.remove('active');
+                });
+                
+                // Toggle current item
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+    });
+</script>

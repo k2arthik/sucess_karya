@@ -1,0 +1,255 @@
+<!-- ===================================== -->
+<!-- HOME PAGE - BLOGS SECTION -->
+<!-- ===================================== -->
+{% load static %}
+
+<section class="home-blogs-section" id="latest-chronicles">
+    <!-- Decorative background elements -->
+    <div class="pattern-layer mandala-bg" style="opacity: 0.03; z-index: 1;"></div>
+    
+    <div class="container" style="position: relative; z-index: 2;">
+        
+        <!-- Header -->
+        <div class="section-header text-center" style="margin-bottom: 30px; text-align: center;">
+            <span class="sub-heading" style="font-family: 'Cinzel', serif; color: #840606; letter-spacing: 4px; text-transform: uppercase; font-size: 0.85rem; display: block; margin-bottom: 10px;">Divine Wisdom</span>
+            <h2 class="main-heading" style="font-family: 'Cinzel', serif; color: #333; font-size: 2.5rem; margin-bottom: 10px; font-weight: 700; background: #800000; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; display: inline-block;">Latest Chronicles</h2>
+        </div>
+
+        <!-- 3-Column Blog Grid -->
+        <div class="home-blog-grid">
+            {% if home_blogs %}
+                {% for blog in home_blogs %}
+                <!-- Blog Card -->
+                <article class="home-blog-card">
+                    <div class="home-blog-img-wrapper">
+                        {% if blog.image %}
+                            <img src="{{ blog.image.url }}" alt="{{ blog.title }}" class="home-blog-img">
+                        {% else %}
+                            <img src="{% static 'images/blog-placeholder.jpg' %}" alt="{{ blog.title }}" class="home-blog-img">
+                        {% endif %}
+                        <div class="home-blog-category">{{ blog.category.name|default:"Sacred Insight" }}</div>
+                    </div>
+                    <div class="home-blog-content">
+                        <h3 class="home-blog-title">{{ blog.title }}</h3>
+                        <div class="home-blog-divider"></div>
+                        <p class="home-blog-excerpt">{{ blog.excerpt|truncatewords:18 }}</p>
+                        <a href="{% url 'blog_detail' blog.slug %}" class="home-blog-read-more">Read More <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                </article>
+                {% endfor %}
+            {% else %}
+                <div style="grid-column: 1/-1; text-align: center; color: #777; padding: 40px;">
+                    <p>New sacred insights coming soon...</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- View All Button -->
+        <div class="text-center" style="margin-top: 35px; text-align: center;">
+            <a href="{% url 'blogs' %}" class="btn-view-all-blogs">
+                <span>View All Chronicles</span>
+                <i class="fas fa-book-open"></i>
+            </a>
+        </div>
+
+    </div>
+</section>
+
+<style>
+    /* Section Container */
+    .home-blogs-section {
+        background: #FFFDF5; /* Applied consistent section background */
+        padding: 40px 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .home-blogs-section .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    /* Grid Layout */
+    .home-blog-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-top: 15px;
+    }
+
+    /* Card Styling */
+    .home-blog-card {
+        background: #fff;
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+        transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        position: relative;
+    }
+
+    .home-blog-card:hover {
+        transform: translateY(-8px);
+        border-color: #B71C1C;
+        box-shadow: 0 20px 40px rgba(132, 6, 6, 0.1);
+    }
+
+    /* Image area */
+    .home-blog-img-wrapper {
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16/10;
+    }
+
+    .home-blog-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+        display: block;
+    }
+
+    .home-blog-card:hover .home-blog-img {
+        transform: scale(1.08);
+    }
+
+    .home-blog-category {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: rgba(183, 28, 28, 0.95);
+        color: #FFD700;
+        padding: 5px 14px;
+        border-radius: 50px;
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        font-size: 0.75rem;
+        z-index: 5;
+        border: 1px solid rgba(255, 215, 0, 0.5);
+        letter-spacing: 0.5px;
+        backdrop-filter: blur(4px);
+    }
+
+    /* Content area */
+    .home-blog-content {
+        padding: 20px 15px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .home-blog-title {
+        font-family: 'Cinzel', serif;
+        font-size: 1.15rem;
+        color: #1a0000;
+        margin-bottom: 15px;
+        line-height: 1.3;
+        font-weight: 700;
+        transition: color 0.3s ease;
+    }
+
+    .home-blog-card:hover .home-blog-title {
+        color: #840606;
+    }
+
+    .home-blog-divider {
+        width: 40px;
+        height: 2px;
+        background: linear-gradient(90deg, #840606, #FFD700);
+        margin: 0 auto 15px;
+        border-radius: 2px;
+    }
+
+    .home-blog-excerpt {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.85rem;
+        color: #555;
+        line-height: 1.6;
+        margin-bottom: 20px;
+        flex-grow: 1;
+    }
+
+    /* Read More Link / Button */
+    .home-blog-read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 24px;
+        background: transparent;
+        color: #840606;
+        text-decoration: none;
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        font-size: 0.9rem;
+        border-radius: 50px;
+        border: 1px solid #840606;
+        transition: all 0.3s ease;
+    }
+
+    .home-blog-read-more:hover {
+        background: #840606;
+        color: #FFD700;
+        box-shadow: 0 5px 15px rgba(132, 6, 6, 0.2);
+    }
+
+    .home-blog-read-more i {
+        font-size: 0.8rem;
+        transition: transform 0.3s ease;
+    }
+
+    .home-blog-read-more:hover i {
+        transform: translateX(4px);
+    }
+
+    /* View All Button */
+    .btn-view-all-blogs {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 40px;
+        background: #840606;
+        color: #FFF;
+        border-radius: 50px;
+        text-decoration: none;
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.95rem;
+        border: 1px solid rgba(255, 215, 0, 0.5);
+        transition: all 0.35s ease;
+        box-shadow: 0 8px 20px rgba(132, 6, 6, 0.3);
+    }
+
+    .btn-view-all-blogs:hover {
+        background: linear-gradient(90deg, #B71C1C, #840606);
+        color: #FFD700;
+        transform: translateY(-3px);
+        box-shadow: 0 12px 25px rgba(132, 6, 6, 0.4);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+        .home-blog-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .home-blog-grid {
+            grid-template-columns: 1fr;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .main-heading {
+            font-size: 2.2rem !important; /* Adjusted for mobile consistency */
+        }
+    }
+</style>

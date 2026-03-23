@@ -1,139 +1,212 @@
 <style>
-    /* ===== SACRED SANKALP SECTION ===== */
+    /* ===== SACRED SANKALP SECTION REDESIGN ===== */
 
-    body.page-home .sankalp-section {
-        background: linear-gradient(rgba(120, 0, 0, 0.85), rgba(120, 0, 0, 0.85)),
-            url("../images/rangoli2.jpg.jpeg") center/cover no-repeat;
-        padding: 80px 0;
-        text-align: center;
+    .sankalp-section {
+        padding: 60px 0;
+        background: #FFFDF5;
+        position: relative;
+    }
+
+    .sankalp-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
     }
 
     /* HEADER */
-
-    .sankalp-header h2 {
-        color: #f8e6c8;
-        font-size: 48px;
-        letter-spacing: 2px;
-        margin-bottom: 10px;
+    .sankalp-header {
+        text-align: center;
+        margin-bottom: 60px;
     }
 
-    .sankalp-header p {
-        color: #d9a95b;
-        font-size: 18px;
-        letter-spacing: 2px;
-        margin-bottom: 30px;
+    .sankalp-header .sub-heading {
+        font-family: 'Cinzel', serif;
+        color: #C41E3A;
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        display: block;
+        margin-bottom: 12px;
+        font-weight: 600;
     }
 
-    /* GOLD DOT DIVIDER */
+    .sankalp-header .main-heading {
+        font-family: 'Cinzel', serif !important;
+        color: #800000;
+        font-size: 2.8rem;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }
 
-    .divider-gold-dots {
-        width: 70%;
-        margin: 25px auto 60px;
-        height: 6px;
-        background: radial-gradient(circle, #d4a24a 2px, transparent 3px);
-        background-size: 18px 6px;
+    .header-ornament {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .ornament-line {
+        height: 1px;
+        width: 100px;
+        background: linear-gradient(90deg, transparent, rgba(128, 0, 0, 0.3), transparent);
+    }
+
+    .ornament-symbol {
+        font-family: 'Cinzel', serif;
+        color: #800000;
+        font-size: 1.2rem;
+        font-weight: 700;
     }
 
     /* GRID */
-
     .sankalp-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 35px;
-        max-width: 1200px;
-        margin: auto;
-        margin-bottom: 40px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 30px;
     }
 
     /* CARD */
-
     .vow-card {
-        background: linear-gradient(#dfb539, #f7be15);
-        border-radius: 14px;
+        background: #fff;
         padding: 40px 30px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 15px 40px rgba(128, 0, 0, 0.05);
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        transition: all 0.4s ease;
         position: relative;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-        transition: 0.35s;
+        overflow: hidden;
+    }
+
+    .vow-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, #800000, #D4AF37);
+        opacity: 0;
+        transition: opacity 0.4s ease;
     }
 
     .vow-card:hover {
         transform: translateY(-10px);
+        box-shadow: 0 25px 50px rgba(128, 0, 0, 0.1);
+        border-color: #D4AF37;
     }
 
-    /* TITLE */
+    .vow-card:hover::before {
+        opacity: 1;
+    }
 
+    /* TITLE & TEXT */
     .vow-title {
-        color: #6d2619;
-        font-size: 28px;
-        margin-bottom: 5px;
+        font-family: 'Cinzel', serif;
+        color: #800000;
+        font-size: 1.6rem;
+        font-weight: 900;
+        margin-bottom: 10px;
     }
-
-    /* SUBTITLE */
 
     .vow-subtitle {
-        color: #840606;
+        font-family: 'Cinzel', serif;
+        color: #D4AF37;
+        font-size: 0.85rem;
         text-transform: uppercase;
         letter-spacing: 2px;
-        font-size: 14px;
-        margin-bottom: 18px;
+        margin-bottom: 20px;
+        display: block;
     }
-
-    /* TEXT */
 
     .vow-text {
-        color: #3b2c24;
-        line-height: 1.6;
-        font-size: 15px;
-    }
-
-    h2 {
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        font-family: 'Inter', sans-serif;
+        color: #555;
+        line-height: 1.7;
+        font-size: 1rem;
     }
 
     /* SEAL BADGE */
-
     .vow-seal {
-        position: absolute;
-        bottom: 15px;
-        right: 15px;
-        width: 60px;
-        height: 60px;
-        background: linear-gradient(145deg, #7a2e19, #4e120c);
-        border: 2px dashed #d4a24a;
+        margin: 0 auto 25px;
+        width: 65px;
+        height: 65px;
+        background: #fdfbf7;
+        border: 2px solid #D4AF37;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #f8e6c8;
-        font-size: 12px;
-        font-weight: 600;
-        transform: rotate(-15deg);
+        color: #800000;
+        font-size: 1.5rem;
+        transition: all 0.4s ease;
+    }
+
+    .vow-card:hover .vow-seal {
+        background: #800000;
+        color: #D4AF37;
+        transform: rotateY(360deg);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 992px) {
+        .sankalp-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .sankalp-header h2 {
+            font-size: 2.5rem;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .sankalp-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .sankalp-header h2 {
+            font-size: 2.2rem;
+        }
     }
 </style>
+
 <section class="sankalp-section" id="sankalp-pillars">
-    <div class="container">
-        <div class="sankalp-header" style="margin-top:40px ; font-family: 'Cinzel', serif;">
-            <h2 style="color: #c19145;">Our Sacred Sankalp</h2>
-            <p style="justify-content: center; display: flex; align-items: center;">"Three Pillars of Purity"</p>
-            <div class="divider-gold-dots"></div>
+    <div class="sankalp-container">
+        <div class="sankalp-header">
+            <span class="sub-heading">Three Pillars of Purity</span>
+            <h2 class="main-heading">Our Sacred Sankalp</h2>
+            <div class="header-ornament">
+                <span class="ornament-line"></span>
+                <span class="ornament-symbol">ॐ</span>
+                <span class="ornament-line"></span>
+            </div>
         </div>
 
-        <div class="sankalp-grid" style="margin-bottom:40px;">
-
+        <div class="sankalp-grid">
             {% for pillar in pillars %}
             <article class="vow-card">
-                <h3 class="vow-title" style="font-family: 'Cinzel', serif;">{{ pillar.title }}</h3>
-                <h4 class="vow-subtitle">{{ pillar.subtitle }}</h4>
+                <div class="vow-seal">
+                    {% if forloop.counter == 1 %}
+                    <i class="fas fa-om"></i>
+                    {% elif forloop.counter == 2 %}
+                    <i class="fas fa-certificate"></i>
+                    {% else %}
+                    <i class="fas fa-heart"></i>
+                    {% endif %}
+                </div>
+                <h3 class="vow-title">{{ pillar.title }}</h3>
+                <span class="vow-subtitle">{{ pillar.subtitle }}</span>
                 <p class="vow-text">
                     {{ pillar.description }}
                 </p>
             </article>
             {% empty %}
-            <p>Sankalp pillars are being prepared...</p>
+            <div style="grid-column: 1/-1; text-align: center; color: #777;">
+                <p>Sankalp pillars are being prepared...</p>
+            </div>
             {% endfor %}
-
         </div>
     </div>
 </section>

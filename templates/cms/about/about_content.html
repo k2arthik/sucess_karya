@@ -1,381 +1,388 @@
+{% load static %}
 <!-- ===================================== -->
-<!-- ABOUT PAGE - SIMPLE DIVINE THEME (MATCHING HOME) -->
+<!-- ABOUT PAGE - PREMIUM DIVINE THEME -->
 <!-- ===================================== -->
 
-<!-- 1. Hero Section (Simplified) -->
-<section class="hero-section"
-  style="position: relative; height: 30vh; min-height: 200px; display: flex; align-items: center; justify-content: center; background: url('/static/images/blogtemple.png') center/cover no-repeat fixed; margin-top: 0;">
-
-  <!-- Overlays for readability -->
-  <div
-    style="position: absolute; inset: 0; background: linear-gradient(rgba(183, 28, 28, 0.7), rgba(15, 14, 14, 0.5)); z-index: 1;">
-  </div>
-
-
-  <div class="hero-container" style="position: relative; z-index: 10; text-align: center; padding: 10px;">
-
-    <div class="hero-icon-wrapper">
-      <div class="hero-om" style="font-size: 4rem; color: #D4AF37; text-shadow: 0 0 20px rgba(212,175,55,0.5);">
-      </div>
-    </div>
-    <style>
-      .hero-title span {
-        font-size: calc(2.2rem + 2vw) !important;
-        white-space: normal !important;
-        line-height: 1.2;
-      }
-
-      @media (max-width: 768px) {
-        .hero-title span {
-          font-size: 2.5rem !important;
-        }
-
-        .hero-subtitle {
-          font-size: 1.1rem !important;
-        }
-
-        .hero-section {
-          height: auto !important;
-          padding: 60px 20px !important;
-        }
-      }
-    </style>
-    <h1 class="hero-title" style="margin-top: 15px; margin-bottom: 15px;">
-      <span class="d-block text-gold-shiny" style="font-family: 'Rozha One', serif; color: #fff;">About
-        Us</span>
-    </h1>
-    <p class="hero-subtitle"
-      style="font-family: 'Inter', sans-serif; font-size: 1.25rem; color: #F5E8BF; margin-top: 5px; max-width: 600px; line-height: 1.6;">
-      Bridging the gap between ancient traditions and modern devotion.
-    </p>
-  </div>
-  </div>
-</section>
-
-<!-- 2. Our Mission (Clean Grid like 'How It Works') -->
 <style>
-  .spiritual-journey {
-    /* Flower design background */
-    background: url('https://previews.123rf.com/images/kitzze/kitzze1503/kitzze150300062/37521876-orange-marigold-flower-mandala-on-white-background.jpg');
-    background-attachment: fixed;
-    background-position: center;
-    background-size: cover;
-    padding: 60px 0;
-    position: relative;
-    overflow: hidden;
-  }
+    /* --- General Styles --- */
+    :root {
+        --primary-gold: #D4AF37;
+        --deep-red: #840606;
+        --pale-gold: #F5E8BF;
+        --white: #FFFFFF;
+        --text-dark: #2c1810;
+        --bg-cream: #fdfbf7;
+    }
 
-  .step-card {
-    position: relative;
-    overflow: hidden;
-    background: transparent;
-    /* Text directly on background image */
-    border: 2px solid rgba(212, 175, 55, 0.5);
-    transition: all 0.5s ease;
-    box-shadow: 0 10px 30px rgba(211, 47, 47, 0.08);
-    flex: 1;
-    min-width: 300px;
-    padding: 30px 20px;
-    border-radius: 20px;
-    text-align: center;
-  }
+    body {
+        background-color: var(--bg-cream);
+    }
 
-  .step-card:hover {
-    transform: translateY(-10px);
-    box-shadow: 0 20px 40px rgba(211, 47, 47, 0.15);
-    border-color: #D4AF37;
-  }
-
-  .card-bg-hover {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    opacity: 0;
-    transition: opacity 0.6s ease, transform 0.6s ease;
-    z-index: 1;
-    transform: scale(1.1);
-  }
-
-  .card-bg-hover::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-
-  }
-
-  .step-card:hover .card-bg-hover {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .step-card:hover .step-card-content h4,
-  .step-card:hover .step-card-content p {
-    color: #ffffff !important;
-    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
-  }
-
-  .step-card-content {
-    position: relative;
-    z-index: 2;
-    transition: transform 0.4s ease;
-  }
-
-  .step-card:hover .step-card-content {
-    transform: scale(1.02);
-  }
-
-  /* Corner ornaments */
-  .step-card::before,
-  .step-card::after {
-    content: '❁';
-    position: absolute;
-    color: #D4AF37;
-    font-size: 1.8rem;
-    opacity: 0.3;
-    z-index: 2;
-    transition: all 0.4s ease;
-  }
-
-  .step-card::before {
-    top: 15px;
-    left: 15px;
-  }
-
-  .step-card::after {
-    bottom: 15px;
-    right: 15px;
-  }
-
-  .step-card:hover::before,
-  .step-card:hover::after {
-    transform: rotate(180deg) scale(1.2);
-    opacity: 1;
-    color: #D4AF37;
-  }
-</style>
-<section class="spiritual-journey">
-  <div class="pattern-layer mandala-bg" style="opacity: 0.05;"></div>
-  <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
-    <style>
-      .mission-grid {
+    /* --- Hero Section --- */
+    .about-hero {
+        height: 50vh;
+        min-height: 400px;
+        background: url('{% static "images/blogtemple.png" %}') center/cover no-repeat fixed;
+        position: relative;
         display: flex;
-        flex-wrap: wrap;
-        gap: 30px;
+        align-items: center;
         justify-content: center;
-      }
+        color: var(--white);
+        margin-top: -80px; 
+    }
 
-      @media (max-width: 768px) {
-        .mission-grid {
-          gap: 20px;
-        }
-      }
-    </style>
+    .about-hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(rgba(132, 6, 6, 0.75), rgba(0, 0, 0, 0.6));
+        z-index: 1;
+    }
 
-    <div class="journey-header" style="text-align: center; margin-bottom: 40px; position: relative; z-index: 10;">
-      <h2
-        style="font-family: 'Cinzel', serif; font-size: 2.5rem; color: #D32F2F; margin-bottom: 10px; text-shadow: 1px 1px 0px rgba(212, 175, 55, 0.4);">
-        Our Sacred Mission</h2>
-      <div class="divider-ornate" style="justify-content: center; display: flex; gap: 15px; align-items: center;">
-        <span style="height: 2px; width: 60px; background: linear-gradient(90deg, transparent, #D4AF37);"></span>
-        <span><i class="fas fa-om"
-            style="color: #D4AF37; font-size: 1.8rem; filter: drop-shadow(0 0 5px rgba(212,175,55,0.5));"></i></span>
-        <span style="height: 2px; width: 60px; background: linear-gradient(-90deg, transparent, #D4AF37);"></span>
-      </div>
-      <p
-        style="font-family: 'Poppins', sans-serif; color: #D32F2F; margin-top: 15px; font-weight: 700; letter-spacing: 2px; opacity: 0.8;">
-        PRESERVING SANATANA DHARMA</p>
-    </div>
+    .about-hero-container {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        width: 100%;
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
 
-    <div class="journey-path"
-      style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; position: relative; z-index: 10;">
+    .hero-title {
+        font-family: 'Cinzel', serif;
+        font-size: 3.5rem;
+        font-weight: 800;
+        margin-bottom: 20px;
+        color: var(--white);
+        text-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        text-transform: uppercase;
+    }
 
-      <!-- Card 1 -->
-      <div class="step-card">
-        <div class="card-bg-hover" style="background-image: url('/static/images/authenticity.jpeg');"></div>
-        <div class="step-card-content">
-          <div class="step-icon-box"
-            style="width: 65px; height: 65px; margin: 0 auto 15px; background: #D32F2F; border: 2px solid #D4AF37; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #D4AF37; box-shadow: 0 5px 15px rgba(183,28,28,0.3);">
-            <i class="fas fa-dharmachakra"></i>
-          </div>
-          <h4
-            style="font-family: 'Cinzel', serif; color: #D32F2F; font-size: 1.3rem; margin-bottom: 10px; font-weight: bold;">
-            Authenticity</h4>
-          <p style="font-family: 'Inter', sans-serif; color: #2c1810; line-height: 1.6; font-size: 0.95rem;">
-            We are dedicated to maintaining the purity of Vedic rituals. Every puja is performed strictly according to
-            the Shastras.
-          </p>
-        </div>
-      </div>
+    .hero-subtitle {
+        font-family: 'Cinzel', serif;
+        font-size: 1.1rem;
+        color: #D4AF37;
+        margin-top: 5px;
+        max-width: 800px;
+        margin: 0 auto;
+        line-height: 1.6;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        text-align: center;
+    }
 
-      <!-- Card 2 -->
-      <div class="step-card">
-        <div class="card-bg-hover" style="background-image: url('/static/images/community.jpeg');"></div>
-        <div class="step-card-content">
-          <div class="step-icon-box"
-            style="width: 65px; height: 65px; margin: 0 auto 15px; background: #D32F2F; border: 2px solid #D4AF37; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #D4AF37; box-shadow: 0 5px 15px rgba(183,28,28,0.3);">
-            <i class="fas fa-users"></i>
-          </div>
-          <h4
-            style="font-family: 'Cinzel', serif; color: #D32F2F; font-size: 1.3rem; margin-bottom: 10px; font-weight: bold;">
-            Community</h4>
-          <p style="font-family: 'Inter', sans-serif; color: #2c1810; line-height: 1.6; font-size: 0.95rem;">
-            Connecting devotees with learned Purohits from Kashi, Haridwar, and Tirupati. Distance is no longer a
-            barrier.
-          </p>
-        </div>
-      </div>
+    /* --- Vision Section (Single Image + Normal Content) --- */
+    .vision-revamped {
+        padding: 100px 0 60px; /* Increased top padding for content separation */
+        background-color: var(--bg-cream);
+    }
 
-      <!-- Card 3 -->
-      <div class="step-card">
-        <div class="card-bg-hover" style="background-image: url('/static/images/yours.jpeg');"></div>
-        <div class="step-card-content">
-          <div class="step-icon-box"
-            style="width: 65px; height: 65px; margin: 0 auto 15px; background: #D32F2F; border: 2px solid #D4AF37; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #D4AF37; box-shadow: 0 5px 15px rgba(183,28,28,0.3);">
-            <i class="fas fa-hand-holding-heart"></i>
-          </div>
-          <h4
-            style="font-family: 'Cinzel', serif; color: #D32F2F; font-size: 1.3rem; margin-bottom: 10px; font-weight: bold;">
-            Seva</h4>
-          <p style="font-family: 'Inter', sans-serif; color: #2c1810; line-height: 1.6; font-size: 0.95rem;">
-            Beyond rituals, we aim to serve the community through charity and steadfast support for Vedic Pathshalas.
-          </p>
-        </div>
-      </div>
+    .vision-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 60px;
+        align-items: center;
+    }
 
-    </div>
-  </div>
-</section>
+    .vision-image-single {
+        border-radius: 40px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(132, 6, 6, 0.12);
+        border: 4px solid var(--white);
+    }
 
+    .vision-image-single img {
+        width: 100%;
+        height: 600px; /* Increased from 500px */
+        object-fit: cover;
+        display: block;
+        transition: transform 0.6s ease;
+    }
 
+    .vision-image-single:hover img {
+        transform: scale(1.05);
+    }
 
+    .vision-content-normal {
+        padding: 20px 0; /* No card padding */
+    }
 
-<!-- 2.2 Our Vision (Simple & Elegant) -->
-<section class="our-vision"
-  style="padding: 100px 0; background: linear-gradient(rgba(132, 6, 6, 0.95), rgba(132, 6, 6, 0.9)), url('/static/images/vision.jpg') center/cover no-repeat fixed; position: relative; overflow: hidden;">
-  <div class="pattern-layer mandala-bg" style="opacity: 0.1;"></div>
-  <div class="container" style="max-width: 900px; margin: 0 auto; padding: 0 20px; text-align: center;">
-    <div class="vision-content"
-      style="padding: 40px; border: 2px solid rgba(212, 175, 55, 0.4); border-radius: 30px; position: relative;">
-      <!-- Decorative Quote Marks -->
+    .vision-tag {
+        color: var(--primary-gold);
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 4px;
+        font-size: 0.9rem;
+        margin-bottom: 15px;
+        display: block;
+    }
 
+    .vision-heading {
+        font-family: 'Cinzel', serif;
+        color: var(--deep-red);
+        font-size: 2.8rem;
+        margin-bottom: 30px;
+        line-height: 1.1;
+    }
 
-      <h2 style="font-family: ''Cinzel', serif', serif; font-size: 2.2rem; color: #D4AF37; margin-bottom: 25px;">Our
-        Sacred
-        Vision</h2>
+    .vision-desc {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.35rem;
+        line-height: 1.8;
+        color: var(--text-dark);
+        font-style: italic;
+        position: relative;
+        padding-left: 30px;
+        border-left: 3px solid var(--primary-gold);
+    }
 
-      <p
-        style="font-family: 'Inter', sans-serif; font-size: 1.2rem; color: #F5E8BF; line-height: 1.8; font-style: italic;">
-        To become the global bridge that reunites modern generations with their spiritual roots, ensuring that every
-        household, regardless of their location, can experience the divine grace of authentic Vedic rituals with
-        transparency, convenience, and absolute devotion.
-      </p>
+    /* --- Mission Section (Attractive Cards) --- */
+    .mission-section {
+        padding: 60px 0;
+        background-color: var(--bg-cream);
+    }
 
-      <div style="margin-top: 25px; color: #D4AF37; font-size: 1.5rem;">
-        <i class="fas fa-om"></i>
-      </div>
-    </div>
-  </div>
-</section>
+    .sankalp-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
 
+    .sankalp-header .sub-heading {
+        font-family: 'Cinzel', serif;
+        color: #C41E3A;
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
 
+    .sankalp-header .main-heading {
+        font-family: 'Cinzel', serif !important;
+        color: #800000;
+        font-size: 3rem;
+        margin-bottom: 20px;
+        font-weight: 900;
+    }
 
+    /* MISSION CARDS - ATTRACTIVE 2.0 */
+    .mission-grid-attractive {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 35px;
+    }
 
-<style>
-  .btn-all-purohits:hover {
-    background: transparent;
-    color: #D32F2F;
-    border-color: #D32F2F;
-    transform: translateY(-5px);
-  }
+    .attractive-mission-card {
+        background: var(--white);
+        padding: 50px 40px;
+        border-radius: 30px 5px 30px 5px; /* Unique asymmetrical shape */
+        box-shadow: 0 15px 45px rgba(0,0,0,0.04);
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 420px; /* Ensure uniform height and centering */
+    }
 
-  .purohit-card:hover {
-    transform: translateY(-10px);
-    border-color: #D4AF37;
-    box-shadow: 0 15px 40px rgba(211, 47, 47, 0.15);
-  }
+    .attractive-mission-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 0%;
+        background: linear-gradient(180deg, rgba(132, 6, 6, 0.05) 0%, transparent 100%);
+        transition: height 0.5s ease;
+        z-index: -1;
+    }
+
+    .attractive-mission-card:hover {
+        transform: translateY(-15px);
+        box-shadow: 0 30px 60px rgba(132, 6, 6, 0.12);
+        border-color: var(--deep-red);
+    }
+
+    .attractive-mission-card:hover::before {
+        height: 100%;
+    }
+
+    .attractive-mission-card .mission-icon {
+        width: 80px;
+        height: 80px;
+        background: rgba(132, 6, 6, 0.05);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 30px;
+        color: var(--deep-red);
+        font-size: 2rem;
+        transition: all 0.5s;
+    }
+
+    .attractive-mission-card:hover .mission-icon {
+        background: var(--deep-red);
+        color: var(--white);
+        transform: rotateY(360deg);
+    }
+
+    .attractive-mission-card h3 {
+        font-family: 'Cinzel', serif;
+        color: var(--deep-red);
+        font-size: 1.6rem;
+        margin-bottom: 20px;
+        font-weight: 800;
+    }
+
+    .attractive-mission-card p {
+        color: var(--text-dark);
+        line-height: 1.8;
+        font-size: 1.05rem;
+        opacity: 0.85;
+    }
+
+    .card-decoration {
+        position: absolute;
+        bottom: -20px;
+        right: -20px;
+        font-size: 5rem;
+        color: rgba(132, 6, 6, 0.03);
+        transform: rotate(-15deg);
+        pointer-events: none;
+    }
+
+    /* --- Story Section --- */
+    .story-section {
+        padding: 60px 0;
+        background-color: var(--bg-cream);
+    }
+
+    .story-layout {
+        display: grid;
+        grid-template-columns: 45% 55%;
+        gap: 40px;
+        align-items: center;
+    }
+
+    /* --- Responsive --- */
+    @media (max-width: 991px) {
+        .vision-grid, .story-layout { grid-template-columns: 1fr; gap: 30px; }
+        .hero-title { font-size: 2.8rem; }
+    }
 </style>
 
-<!-- 3. Our Story (Simple Text + Image Split) -->
-<section class="sankalp-section" style="padding: 100px 0; background: #FFFFF0; position: relative; overflow: hidden;">
-  <div class="pattern-layer mandala-bg" style="opacity: 0.03;"></div>
-  <div class="container"
-    style="max-width: 1200px; margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 50px;">
-
-    <!-- Image Left -->
-    <div class="story-img-col" style="flex: 1; min-width: 300px; position: relative;">
-      <div
-        style="border: 2px solid #D4AF37; padding: 15px; background: #fff; box-shadow: 0 20px 50px rgba(0,0,0,0.1); border-radius: 15px; overflow: hidden; position: relative; z-index: 2;">
-        <img src="/static/images/about.png" alt="Our Story" style="width: 100%; display: block; border-radius: 8px;">
-      </div>
-      <!-- Decorative circle behind image -->
-      <div
-        style="position: absolute; width: 300px; height: 300px; background: rgba(212, 175, 55, 0.1); border-radius: 50%; top: -50px; left: -50px; z-index: 1;">
-      </div>
+<!-- 1. Hero Section -->
+<section class="about-hero">
+    <div class="about-hero-overlay"></div>
+    <div class="container about-hero-container">
+        <h1 class="hero-title">Our Sacred Story</h1>
+        <p class="hero-subtitle">Preserving ancient Vedic traditions with modern transparency and devotion.</p>
     </div>
-
-    <!-- Text Right -->
-    <div class="story-text-col" style="flex: 1; min-width: 300px;">
-      <h2 style="font-family: 'Cinzel', serif; font-size: 2.5rem; color: #D32F2F; margin-bottom: 20px;">Founded on
-        Faith</h2>
-      <p
-        style="font-family: 'Inter', sans-serif; font-size: 1.1rem; color: #2c1810; line-height: 1.8; margin-bottom: 20px;">
-        The Karya Siddhi Portal was born from a desire to make authentic spiritual services accessible to everyone. In
-        today's fast-paced world, finding a knowledgeable Priest and performing rituals with pure ingredients can be
-        challenging.
-      </p>
-      <p
-        style="font-family: 'Inter', sans-serif; font-size: 1.1rem; color: #2c1810; line-height: 1.8; margin-bottom: 30px;">
-        We built this platform to bring transparency, convenience, and authenticity to your religious practices. Whether
-        you are in New York or New Delhi, the divine is now just a click away.
-      </p>
-      <a href="{% url 'services' %}"
-        style="display: inline-block; padding: 15px 35px; background: #D32F2F; color: #F5E8BF; text-decoration: none; font-family: 'Cinzel', serif; font-weight: bold; border-radius: 50px; border: 2px solid #D4AF37; transition: all 0.3s;">
-        View Our Services
-      </a>
-    </div>
-
-  </div>
 </section>
 
-<!-- 4. Karya Siddhi Story Section -->
-<section class="karya-siddhi-section">
-  <div class="karya-siddhi-container">
-    <div class="story-box">
-      <h2 class="story-title" style="font-family: 'Cinzel', serif;">The Sacred Story of Karya Siddhi</h2>
-      <div class="divider-ornate" style="justify-content: center; display: flex; margin-bottom: 30px;">
-        <span style="color: #D4AF37; font-size: 1.5rem;">❦</span>
-      </div>
-
-      <p class="story-text">
-        Karya Siddhi means successfully completing the work that we begin. <span class="story-highlight"></span> In our
-        lives, every auspicious activity starts with divine blessings.
-        <span class="story-highlight"></span>Sacred poojas, homams, and vrathams bring peace, prosperity, and well-being
-        into our lives.
-
-      </p>
-
-      <p class="story-text">
-        With devotion, sincerity, and traditional methods, we perform pooja services and offer devotees the blessings of
-        the divine.
-        These rituals, performed according to sacred scriptures, help bring positive and successful results to our
-        endeavors.
-        <span class="story-highlight"></span>, no obstacle is too great.
-      </p>
-
-      <p class="story-text" style="font-style: italic; color: #F5E8BF;">
-        "Every good deed done with faith and devotion brings auspiciousness into life.
-        Work done wholeheartedly will certainly bear fruit.Therefore, Karya Siddhi is the journey from a sacred
-        intention to a successful outcome. ✨</p>
-      </p>
-
-      <div style="margin-top: 40px;">
-        <a href="{% url 'services' %}" class="btn-temple"
-          style="display: inline-block; padding: 12px 30px; border: 2px solid #D4AF37; color: #D4AF37; text-decoration: none; font-family: 'Cinzel', serif; font-weight: bold; border-radius: 50px; transition: all 0.3s; background: rgba(0,0,0,0.3);">
-          Seek Divine Success
-        </a>
-
-      </div>
+<!-- 2. Vision Section (Single Image + Integrated Content) -->
+<section class="vision-revamped">
+    <div class="container">
+        <div class="vision-grid">
+            <div class="vision-image-single">
+                <img src="{% static 'images/temple_first_image.png' %}" alt="Our Vision" class="main-vision-img">
+            </div>
+            
+            <div class="vision-content-normal">
+                <span class="vision-tag">Our Divine Vision</span>
+                <h2 class="vision-heading">Restoring the Eternal Connection</h2>
+                <div class="divine-divider" style="justify-content: flex-start; margin-bottom: 30px; gap: 8px; display: flex; align-items: center;">
+                    <span class="dot" style="width: 10px; height: 10px; background: var(--primary-gold); border-radius: 50%;"></span>
+                    <span class="line" style="height: 3px; width: 80px; background: linear-gradient(90deg, var(--primary-gold), transparent);"></span>
+                </div>
+                <div class="vision-desc">
+                    "To become the global bridge that reunites modern generations with their spiritual roots, ensuring that every household can experience the divine grace of authentic Vedic rituals with absolute transparency and devotion."
+                </div>
+                <div style="margin-top: 40px; color: var(--primary-gold); font-size: 2rem; opacity: 0.6;">
+                   <i class="fas fa-om"></i>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
+</section>
+
+<!-- 3. Sacred Mission Section (Attractive 2.0 Cards) -->
+<section class="mission-section">
+    <div class="container">
+        <div class="sankalp-header">
+            <span class="sub-heading">Foundation of Faith</span>
+            <h2 class="main-heading">Our Sacred Mission</h2>
+            <div class="header-ornament">
+                <span class="ornament-line"></span>
+                <i class="fas fa-certificate" style="color: #800000; font-size: 1.2rem;"></i>
+                <span class="ornament-line"></span>
+            </div>
+        </div>
+
+        <div class="mission-grid-attractive">
+            <!-- Card 1 -->
+            <div class="attractive-mission-card">
+                <div class="mission-icon">
+                    <i class="fas fa-scroll"></i>
+                </div>
+                <h3>Vedic Shastras</h3>
+                <p>Maintaining the absolute purity of Vedic rituals. Every puja is performed strictly according to the ancient Shastras by certified Pandits.</p>
+                <div class="card-decoration"><i class="fas fa-om"></i></div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="attractive-mission-card">
+                <div class="mission-icon">
+                    <i class="fas fa-globe-om"></i>
+                </div>
+                <h3>Global Access</h3>
+                <p>Connecting devotees with learned Purohits from sacred hubs like Kashi and Haridwar. Geography is no longer a barrier to your devotion.</p>
+                <div class="card-decoration"><i class="fas fa-dharmachakra"></i></div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="attractive-mission-card">
+                <div class="mission-icon">
+                    <i class="fas fa-hand-holding-heart"></i>
+                </div>
+                <h3>Divine Seva</h3>
+                <p>Beyond rituals, we aim to serve temple communities and support Vedic Pathshalas, ensuring our heritage continues to burn bright.</p>
+                <div class="card-decoration"><i class="fas fa-heart"></i></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4. Story Section -->
+<section class="story-section">
+    <div class="container">
+        <div class="story-layout">
+            <div class="vision-image-single" style="border-radius: 40px 0 40px 0;"> <!-- Reverse shape for story -->
+                <img src="{% static 'images/about.png' %}" alt="Our Sacred Journey">
+            </div>
+            
+            <div class="vision-content-normal">
+                <span class="vision-tag">Founded on Faith</span>
+                <h2 class="vision-heading">A Journey Through Time</h2>
+                <div class="divine-divider" style="justify-content: flex-start; margin-bottom: 30px; gap: 8px; display: flex; align-items: center;">
+                    <span class="dot" style="width: 10px; height: 10px; background: var(--primary-gold); border-radius: 50%;"></span>
+                    <span class="line" style="height: 3px; width: 80px; background: linear-gradient(90deg, var(--primary-gold), transparent);"></span>
+                </div>
+                <p style="font-size: 1.15rem; color: var(--text-dark); line-height: 1.9; margin-bottom: 25px;">
+                    The Karya Siddhi Portal was born from a singular mission: to restore the ease of performing authentic spiritual rituals in a fast-paced world.
+                </p>
+                <p style="font-size: 1.15rem; color: var(--text-dark); line-height: 1.9; margin-bottom: 30px;">
+                    By combining technology with time-honored Vedic practices, we've created a gateway where authenticity is always guaranteed.
+                </p>
+                <div style="margin-top: 35px;">
+                    <a href="{% url 'services' %}" class="btn-divine" style="display: inline-block; padding: 15px 40px; background: var(--deep-red); color: white; text-decoration: none; border-radius: 50px; font-family: 'Cinzel', serif; font-weight: 700; border: 2px solid var(--primary-gold);">Seek Divine Blessings</a>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>

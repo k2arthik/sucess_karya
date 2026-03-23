@@ -1,7 +1,10 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
-from .models import PriestProfile, DevoteeProfile, SEOMetadata, validate_hyderabad
+from .models import PriestProfile, DevoteeProfile, SEOMetadata, GlobalSetting
+from .validators import validate_password_complexity
+from django_recaptcha.fields import ReCaptchaField
+from django_recaptcha.widgets import ReCaptchaV2Checkbox
 
 class SEOMetadataForm(forms.ModelForm):
     class Meta:
@@ -42,10 +45,15 @@ class PujaForm(forms.ModelForm):
         }
 
 class PriestRegistrationForm(forms.ModelForm):
-    password = forms.CharField(widget=forms.PasswordInput())
+    password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'placeholder': 'Create a strong password'}),
+        validators=[validate_password_complexity],
+        help_text="Minimum 8 chars, 1 uppercase, 1 lowercase, 1 number, and 1 special character."
+    )
     email = forms.EmailField(required=True)
     photo = forms.ImageField(required=True)  # Required at registration
     language = forms.CharField(required=True, help_text="Enter languages separated by commas (e.g., Telugu, Hindi, English)")
+    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox, label='')
     
     class Meta:
         model = PriestProfile
@@ -82,15 +90,6 @@ class PriestRegistrationForm(forms.ModelForm):
             if len(mobile) != 10:
                 raise forms.ValidationError("Mobile number must be exactly 10 digits.")
         return mobile
-
-    def clean_location(self):
-        location = self.cleaned_data.get('location')
-        if location:
-            try:
-                validate_hyderabad(location)
-            except ValidationError as e:
-                raise forms.ValidationError(e.message)
-        return location
 
     def clean_email(self):
         email = self.cleaned_data.get('email')
@@ -153,25 +152,21 @@ class PriestEditForm(forms.ModelForm):
                 raise forms.ValidationError("Mobile number must be exactly 10 digits.")
         return mobile
 
-    def clean_location(self):
-        location = self.cleaned_data.get('location')
-        if location:
-            try:
-                validate_hyderabad(location)
-            except ValidationError as e:
-                raise forms.ValidationError(e.message)
-        return location
-
 class DevoteeRegistrationForm(forms.ModelForm):
-    password = forms.CharField(widget=forms.PasswordInput())
-    confirm_password = forms.CharField(widget=forms.PasswordInput())
+    password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'placeholder': 'Create a strong password'}),
+        validators=[validate_password_complexity],
+        help_text="Minimum 8 chars, 1 uppercase, 1 lowercase, 1 number, and 1 special character."
+    )
+    confirm_password = forms.CharField(widget=forms.PasswordInput(attrs={'placeholder': 'Confirm password'}))
     email = forms.EmailField(required=True)
+    captcha = ReCaptchaField(widget=ReCaptchaV2Checkbox, label='')
 
     class Meta:
         model = DevoteeProfile
         fields = ['fullname', 'mobile', 'address']
         widgets = {
-            'address': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Enter your address in Hyderabad', 'required': True}),
+            'address': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Enter your address', 'required': True}),
         }
 
     def clean_mobile(self):
@@ -184,14 +179,6 @@ class DevoteeRegistrationForm(forms.ModelForm):
                 raise forms.ValidationError("Mobile number must be exactly 10 digits.")
         return mobile
 
-    def clean_address(self):
-        address = self.cleaned_data.get('address')
-        if address:
-            try:
-                validate_hyderabad(address)
-            except ValidationError as e:
-                raise forms.ValidationError(e.message)
-        return address
 
     def clean_email(self):
         email = self.cleaned_data.get('email')
@@ -215,8 +202,10 @@ class PriestLoginForm(forms.Form):
 
 class PurohitResetPasswordForm(forms.Form):
     password = forms.CharField(
-        widget=forms.PasswordInput(attrs={'placeholder': 'Create new password'}),
-        label="New Password"
+        widget=forms.PasswordInput(attrs={'placeholder': 'Create new strong password'}),
+        label="New Password",
+        validators=[validate_password_complexity],
+        help_text="Minimum 8 chars, 1 uppercase, 1 lowercase, 1 number, and 1 special character."
     )
     confirm_password = forms.CharField(
         widget=forms.PasswordInput(attrs={'placeholder': 'Confirm new password'}),
@@ -247,7 +236,12 @@ class AdminDevoteeEditForm(forms.ModelForm):
 class AdminPurohitEditForm(forms.ModelForm):
     class Meta:
         model = PriestProfile
-        fields = ['fullname', 'mobile', 'location', 'experience', 'qualification', 'qualification_place']
+        fields = [
+            'fullname', 'mobile', 'location', 'experience', 'qualification', 'qualification_place',
+            'gothram', 'specialization', 'language', 'formal_vedic_training', 'knows_smaardham',
+            'organize_scientifically', 'can_perform_rituals', 'photo', 'certificate', 'id_proof',
+            'status', 'services'
+        ]
         css_class = 'sacred-input'
         widgets = {
             'fullname': forms.TextInput(attrs={'class': css_class}),
@@ -256,4 +250,54 @@ class AdminPurohitEditForm(forms.ModelForm):
             'experience': forms.NumberInput(attrs={'class': css_class}),
             'qualification': forms.TextInput(attrs={'class': css_class}),
             'qualification_place': forms.TextInput(attrs={'class': css_class}),
+            'gothram': forms.TextInput(attrs={'class': css_class}),
+            'specialization': forms.TextInput(attrs={'class': css_class}),
+            'status': forms.Select(attrs={'class': css_class}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Handle JSON fields and Bool fields if needed to ensure they look good in the form
+        for field_name in ['formal_vedic_training', 'knows_smaardham', 'organize_scientifically', 'can_perform_rituals']:
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs.update({'class': 'form-check-input'})
+
+        # Custom display for JSON services if possible, or just leave as is for now
+
+
+class OTPVerificationForm(forms.Form):
+    """
+    A simple form to collect the 6-digit OTP code entered by the user.
+    Used in Step 2 of the registration flow.
+    """
+    otp_code = forms.CharField(
+        label='Enter OTP',
+        max_length=6,
+        min_length=6,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Enter 6-digit OTP',
+            'class': 'form-control otp-input',
+            'autocomplete': 'one-time-code',
+            'inputmode': 'numeric',
+            'pattern': '[0-9]{6}',
+            'maxlength': '6',
+        }),
+        help_text='Enter the 6-digit OTP sent to your email.'
+    )
+
+    def clean_otp_code(self):
+        otp = self.cleaned_data.get('otp_code', '').strip()
+        if not otp.isdigit():
+            raise forms.ValidationError("OTP must contain only digits.")
+        if len(otp) != 6:
+            raise forms.ValidationError("OTP must be exactly 6 digits.")
+        return otp
+class GlobalSettingForm(forms.ModelForm):
+    class Meta:
+        model = GlobalSetting
+        fields = ['key', 'value', 'description']
+        widgets = {
+            'key': forms.TextInput(attrs={'class': 'form-control', 'readonly': 'readonly'}),
+            'value': forms.TextInput(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'readonly': 'readonly'}),
         }

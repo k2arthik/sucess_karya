@@ -1,6 +1,8 @@
+from django import forms
 from django.shortcuts import render, get_object_or_404, redirect
 from django.db import models
 from django.urls import reverse
+import threading
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib import messages
@@ -9,7 +11,8 @@ from .models import (
     PriestProfile, DevoteeProfile, PriestAvailability, Booking, NewsletterSubscriber,
     Photo, Video, Blog, BookingAdditionalPriest, BookingFeedback, BookingEnquiry,
     Puja, PujaCategory, EnquiryCategory,
-    HomeHeroConfig, SpiritualJourneyStep, SankalpPillar, Testimonial, HomeAboutConfig
+    HomeHeroConfig, SpiritualJourneyStep, SankalpPillar, Testimonial, HomeAboutConfig,
+    TemporarySlotLock
 )
 from .utils.booking_status import complete_due_bookings
 from django.core.paginator import Paginator
@@ -31,6 +34,10 @@ from django.db.models import Q, Prefetch
 from django.core.mail import send_mail
 from django.conf import settings
 import random
+import os
+import uuid
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 
 def log_debug(message):
     """Log debug messages to a file with robust encoding."""
@@ -58,6 +65,22 @@ def get_service_title(service_slug):
 def get_service_by_slug(service_slug):
     """Helper to fetch active Puja by slug."""
     return get_object_or_404(Puja, slug=service_slug, is_active=True)
+
+
+def save_temp_file(file_obj):
+    """Helper to save a file temporarily in MEDIA_ROOT/temp_registrations/"""
+    if not file_obj:
+        return None
+    try:
+        # Create a unique temp name
+        ext = os.path.splitext(file_obj.name)[1]
+        temp_filename = f"reg_{uuid.uuid4().hex}{ext}"
+        temp_path = os.path.join('temp_registrations', temp_filename)
+        path = default_storage.save(temp_path, ContentFile(file_obj.read()))
+        return path
+    except Exception as e:
+        log_debug(f"Error saving temp file: {e}")
+        return None
 
 
 def home(request):
@@ -101,7 +124,8 @@ def services(request):
         .order_by('display_order', 'name')
     )
     return render(request, 'pages/services.html', {
-        'service_categories': categories
+        'service_categories': categories,
+        'parent_booking_id': request.GET.get('parent_booking_id', '')
     })
 
 def service_detail(request, service_slug):
@@ -112,7 +136,8 @@ def service_detail(request, service_slug):
     context = {
         'service': service,
         'service_slug': service_slug,
-        'today_date': timezone.localtime(timezone.now()).date().isoformat()
+        'today_date': timezone.localtime(timezone.now()).date().isoformat(),
+        'parent_booking_id': request.GET.get('parent_booking_id', '')
     }
     return render(request, 'pages/service_detail.html', context)
 
@@ -303,59 +328,230 @@ def signup_selector_view(request):
     return render(request, 'pages/signup_selector.html')
 
 def signup_view(request):
-    """Handle Devotee registration."""
+    """
+    Handle Devotee registration - Step 1: Validate form + Captcha, send OTP.
+    Step 2 (OTP verification) handled by otp_verify_view.
+    """
     log_debug(f"signup_view called with method {request.method}")
+    if request.user.is_authenticated:
+        return redirect('devotee_dashboard')
+
     if request.method == 'POST':
         form = DevoteeRegistrationForm(request.POST)
         if form.is_valid():
             log_debug("DevoteeRegistrationForm is valid")
             email = form.cleaned_data['email']
-            password = form.cleaned_data['password']
-            fullname = form.cleaned_data['fullname']
-            
-            # Create User
-            username = email.split('@')[0] + "_" + str(User.objects.count())
-            user = User.objects.create_user(username=username, email=email, password=password)
-            log_debug(f"Created user {username}")
-            
-            # Create DevoteeProfile
-            profile = form.save(commit=False)
-            profile.user = user
-            profile.save()
-            log_debug(f"Saved DevoteeProfile for {fullname}")
-            
-            # Send Emails
-            try:
-                log_debug(f"Attempting to send signup welcome emails to {email}...")
-                # To User
-                send_mail(
-                    'Welcome to Karya Siddhi',
-                    f'Hello {fullname},\n\nThank you for registering as a Devotee on Karya Siddhi. Your spiritual journey starts here.',
-                    settings.DEFAULT_FROM_EMAIL,
-                    [email],
-                    fail_silently=False,
-                )
-                log_debug(f"Devotee welcome email sent to {email}")
-                # Notification
-                send_mail(
-                    'New Devotee Registration',
-                    f'A new devotee has registered:\nName: {fullname}\nEmail: {email}',
-                    settings.DEFAULT_FROM_EMAIL,
-                    [settings.DEFAULT_FROM_EMAIL],
-                    fail_silently=False,
-                )
-                log_debug("Admin signup notification email sent")
-            except Exception as e:
-                log_debug(f"Email error during devotee signup: {e}")
 
-            messages.success(request, "Registration successful! Please login with your credentials.")
-            log_debug("Redirecting to login")
-            return redirect('login')
+            # Store registration data in session temporarily
+            request.session['pending_registration'] = {
+                'type': 'devotee',
+                'email': email,
+                'password': form.cleaned_data['password'],
+                'fullname': form.cleaned_data['fullname'],
+                'mobile': form.cleaned_data['mobile'],
+                'address': form.cleaned_data.get('address', ''),
+            }
+
+            # Generate and send OTP via email
+            from .otp_utils import create_and_send_otp
+            create_and_send_otp(email=email, purpose='registration')
+            log_debug(f"OTP sent to {email}")
+
+            messages.info(request, f"A 6-digit OTP has been sent to {email}. Please enter it to complete your registration.")
+            return redirect('otp_verify')
         else:
             log_debug(f"DevoteeRegistrationForm is INVALID: {form.errors}")
     else:
-        form = DevoteeRegistrationForm()
+        # Pre-fill from session if available
+        pending = request.session.get('pending_registration')
+        initial_data = {}
+        if pending and pending.get('type') == 'devotee':
+            initial_data = {
+                'fullname': pending.get('fullname'),
+                'mobile': pending.get('mobile'),
+                'email': pending.get('email'),
+                'address': pending.get('address'),
+            }
+        form = DevoteeRegistrationForm(initial=initial_data)
     return render(request, 'pages/signup.html', {'form': form})
+
+
+def otp_verify_view(request):
+    """
+    Step 2 of registration: Verify OTP and create user account atomically.
+    Works for both Devotee and Purohit registrations.
+    """
+    from .otp_utils import verify_otp
+    from .forms import OTPVerificationForm
+    from django.db import transaction
+
+    pending = request.session.get('pending_registration')
+    if not pending:
+        messages.error(request, "Session expired or invalid access. Please start registration again.")
+        return redirect('signup')
+
+    user_type = pending.get('type', 'devotee')
+    email = pending.get('email', '')
+    
+    log_debug(f"[OTP VIEW DEBUG] Session pending data: {pending}")
+
+    if request.method == 'POST':
+        form = OTPVerificationForm(request.POST)
+        if form.is_valid():
+            otp_code = form.cleaned_data['otp_code']
+            if verify_otp(email=email, otp_code=otp_code, purpose='registration'):
+                try:
+                    with transaction.atomic():
+                        # Create User Account
+                        username = email.split('@')[0] + "_" + str(User.objects.count())
+                        user = User.objects.create_user(username=username, email=email, password=pending['password'])
+
+                        if user_type == 'devotee':
+                            profile = DevoteeProfile.objects.create(
+                                user=user,
+                                fullname=pending['fullname'],
+                                mobile=pending['mobile'],
+                                address=pending.get('address', ''),
+                            )
+                            # Admin Notification
+                            from .utils.devotee_approval import send_devotee_registration_admin_notification
+                            threading.Thread(target=send_devotee_registration_admin_notification, args=(profile,)).start()
+                            
+                            # Auto-login
+                            login(request, user)
+                            
+                            redirect_target = 'devotee_dashboard'
+                            success_msg = "Registration successful! Welcome to your dashboard."
+                        else:  # purohit
+                            from .utils.purohit_approval import send_purohit_registration_admin_notification
+                            profile = PriestProfile.objects.create(
+                                user=user,
+                                fullname=pending['fullname'],
+                                mobile=pending['mobile'],
+                                experience=pending.get('experience', 0),
+                                language=pending.get('language', []),
+                                location=pending.get('location', ''),
+                                specialization=pending.get('specialization', ''),
+                                gothram=pending.get('gothram', ''),
+                                qualification=pending.get('qualification', ''),
+                                qualification_place=pending.get('qualification_place', ''),
+                                formal_vedic_training=pending.get('formal_vedic_training', False),
+                                knows_smaardham=pending.get('knows_smaardham', False),
+                                organize_scientifically=pending.get('organize_scientifically', False),
+                                can_perform_rituals=pending.get('can_perform_rituals', True),
+                                services=pending.get('services', []),
+                                status='PENDING'
+                            )
+                            # Handle persisted files from Step 1
+                            temp_files = request.session.get('pending_priest_files', {})
+                            try:
+                                if temp_files.get('photo') and default_storage.exists(temp_files['photo']):
+                                    with default_storage.open(temp_files['photo']) as f:
+                                        profile.photo.save(os.path.basename(temp_files['photo']), f, save=False)
+                                
+                                if temp_files.get('certificate') and default_storage.exists(temp_files['certificate']):
+                                    with default_storage.open(temp_files['certificate']) as f:
+                                        profile.certificate.save(os.path.basename(temp_files['certificate']), f, save=False)
+                                        
+                                if temp_files.get('id_proof') and default_storage.exists(temp_files['id_proof']):
+                                    with default_storage.open(temp_files['id_proof']) as f:
+                                        profile.id_proof.save(os.path.basename(temp_files['id_proof']), f, save=False)
+                                
+                                profile.save()
+                                
+                                # Notify Admin (In background thread to optimize response time)
+                                from .utils.purohit_approval import send_purohit_registration_admin_notification
+                                threading.Thread(target=send_purohit_registration_admin_notification, args=(profile,)).start()
+
+                                # Cleanup temp files
+                                for key, path in temp_files.items():
+                                    if path and default_storage.exists(path):
+                                        default_storage.delete(path)
+                            except Exception as fe:
+                                log_debug(f"Error restoring files from temp storage: {fe}")
+
+                            redirect_target = 'purohit_login'
+                            success_msg = "Registration successful! Please wait for admin approval."
+
+                    # Send welcome emails
+                    try:
+                        fullname = pending.get('fullname', 'User')
+                        if user_type == 'devotee':
+                            send_mail(
+                                'Welcome to Karya Siddhi',
+                                f'Hello {fullname},\n\nThank you for registering as a Devotee on Karya Siddhi. Your spiritual journey starts here.',
+                                settings.DEFAULT_FROM_EMAIL,
+                                [email],
+                                fail_silently=True,
+                            )
+                            # Admin Notification
+                            send_mail(
+                                'New Devotee Registration',
+                                f'A new devotee has registered:\nName: {fullname}\nEmail: {email}',
+                                settings.DEFAULT_FROM_EMAIL,
+                                [settings.DEFAULT_FROM_EMAIL],
+                                fail_silently=True,
+                            )
+                        else:
+                            send_mail(
+                                'Welcome to Karya Siddhi - Priest Registration',
+                                f'Hello {fullname},\n\nYour registration as a Purohit is successful.',
+                                settings.DEFAULT_FROM_EMAIL,
+                                [email],
+                                fail_silently=True,
+                            )
+                            # Admin Notification
+                            send_mail(
+                                'New Priest Registration',
+                                f'A new priest has registered:\nName: {fullname}\nEmail: {email}\nMobile: {pending.get("mobile", "N/A")}',
+                                settings.DEFAULT_FROM_EMAIL,
+                                [settings.DEFAULT_FROM_EMAIL],
+                                fail_silently=True,
+                            )
+                    except Exception as e:
+                        log_debug(f"Email error after registration: {e}")
+
+                    # Clear session
+                    del request.session['pending_registration']
+                    messages.success(request, success_msg)
+                    return redirect(redirect_target)
+
+                except Exception as e:
+                    log_debug(f"Error creating user after OTP verification: {e}")
+                    messages.error(request, "Registration failed due to a server error. Please try again.")
+            else:
+                messages.error(request, "Invalid or expired OTP. Please try again or request a new OTP.")
+    else:
+        form = OTPVerificationForm()
+
+    return render(request, 'pages/otp_verify.html', {
+        'form': form,
+        'email': email,
+        'user_type': user_type,
+    })
+
+
+def resend_otp(request):
+    """
+    Resend OTP using the info already in the session.
+    Prevents users from having to re-enter all registration details.
+    """
+    pending = request.session.get('pending_registration')
+    if not pending:
+        messages.error(request, "Session expired. Please start registration again.")
+        return redirect('signup_selector')
+
+    email = pending.get('email')
+    if not email:
+        messages.error(request, "Invalid session data. Please start registration again.")
+        return redirect('signup_selector')
+
+    from .otp_utils import create_and_send_otp
+    create_and_send_otp(email=email, purpose='registration')
+    
+    messages.success(request, f"A new OTP has been sent to {email}.")
+    return redirect('otp_verify')
+
 
 def blogs(request):
     """Render the blogs page with pagination."""
@@ -422,11 +618,17 @@ def purohit_login(request):
                 # Use the associated User's username for authentication
                 user = authenticate(request, username=user_obj.username, password=password)
                 if user is not None:
-                    # Additional check: ensure this user is actually a Purohit
+                    # Additional check: ensure this user is actually a Purohit and is APPROVED
                     if hasattr(user, 'priest_profile'):
-                        login(request, user)
-                        target = next_url if (next_url and not next_url.startswith('/admin')) else 'purohit_dashboard'
-                        return redirect(target)
+                        profile = user.priest_profile
+                        if profile.status == 'APPROVED':
+                            login(request, user)
+                            target = next_url if (next_url and not next_url.startswith('/admin')) else 'purohit_dashboard'
+                            return redirect(target)
+                        elif profile.status == 'PENDING':
+                            messages.warning(request, "Your account is pending approval from the administrator. You will be notified once it's active.")
+                        else:
+                            messages.error(request, "Your account has been rejected. Please contact support for more information.")
                     else:
                         messages.error(request, "This account is not registered as a Purohit.")
                 else:
@@ -438,61 +640,83 @@ def purohit_login(request):
     return render(request, 'pages/purohit_login.html', {'form': form, 'next': next_url})
 
 def purohit_signup(request):
-    """Handle Priest registration."""
+    """
+    Handle Priest registration - Step 1: Validate form + Captcha, send OTP.
+    Step 2 (OTP verification) shared with signup_view via otp_verify_view.
+    """
     log_debug(f"purohit_signup called with method {request.method}")
+    if request.user.is_authenticated and hasattr(request.user, 'priest_profile'):
+        return redirect('purohit_dashboard')
+
     if request.method == 'POST':
         form = PriestRegistrationForm(request.POST, request.FILES)
         if form.is_valid():
             log_debug("PriestRegistrationForm is valid")
-            # Create User
             email = form.cleaned_data['email']
-            password = form.cleaned_data['password']
-            fullname = form.cleaned_data.get('fullname') # Correct field name
+            
+            # Generate and send OTP via email
+            from .otp_utils import create_and_send_otp
+            create_and_send_otp(email=email, purpose='registration')
 
-            username = email.split('@')[0] + "_" + str(User.objects.count()) # Simple unique username
-            user = User.objects.create_user(username=username, email=email, password=password)
-            log_debug(f"Created user {username}")
-            
-            # Create PriestProfile
-            profile = form.save(commit=False)
-            profile.user = user
-            
-            # Clean whitespaces from services list
-            profile.services = [s.strip() for s in request.POST.getlist('services')]
-            profile.save()
-            log_debug(f"Saved PriestProfile for {fullname}")
-            
-            # Send Notification Emails
-            try:
-                log_debug(f"Attempting to send priest registration emails for {email}...")
-                # To Priest
-                send_mail(
-                    'Welcome to Karya Siddhi - Priest Registration',
-                    f'Hello {fullname},\n\nYour registration as a Purohit is successful. You can now manage your services and availability from your dashboard.',
-                    settings.DEFAULT_FROM_EMAIL,
-                    [email],
-                    fail_silently=False,
-                )
-                log_debug(f"Priest welcome email sent to {email}")
-                # To Admin/Notification
-                send_mail(
-                    'New Priest Registration',
-                    f'A new priest has registered:\nName: {fullname}\nEmail: {email}\nMobile: {profile.mobile}',
-                    settings.DEFAULT_FROM_EMAIL,
-                    [settings.DEFAULT_FROM_EMAIL],
-                    fail_silently=False,
-                )
-                log_debug("Admin priest registration notification email sent")
-            except Exception as e:
-                log_debug(f"Email error during priest signup: {e}")
+            # Save uploaded files temporarily (Step 1 -> Step 2 transition)
+            photo_path = save_temp_file(request.FILES.get('photo'))
+            cert_path = save_temp_file(request.FILES.get('certificate'))
+            id_path = save_temp_file(request.FILES.get('id_proof'))
 
-            messages.success(request, "Registration successful! Please login with your credentials.")
-            log_debug(f"Redirecting to purohit_login")
-            return redirect('purohit_login')
+            # Store registration data in session temporarily
+            request.session['pending_registration'] = {
+                'type': 'purohit',
+                'email': email,
+                'password': form.cleaned_data['password'],
+                'fullname': form.cleaned_data.get('fullname', ''),
+                'mobile': form.cleaned_data.get('mobile', ''),
+                'experience': form.cleaned_data.get('experience', 0),
+                'language': form.cleaned_data.get('language', ''),
+                'location': form.cleaned_data.get('location', ''),
+                'specialization': form.cleaned_data.get('specialization', ''),
+                'gothram': form.cleaned_data.get('gothram', ''),
+                'qualification': form.cleaned_data.get('qualification', ''),
+                'qualification_place': form.cleaned_data.get('qualification_place', ''),
+                'formal_vedic_training': form.cleaned_data.get('formal_vedic_training', False),
+                'knows_smaardham': form.cleaned_data.get('knows_smaardham', False),
+                'organize_scientifically': form.cleaned_data.get('organize_scientifically', False),
+                'can_perform_rituals': form.cleaned_data.get('can_perform_rituals', True),
+                'services': [s.strip() for s in request.POST.getlist('services')],
+            }
+            request.session['pending_priest_files'] = {
+                'photo': photo_path,
+                'certificate': cert_path,
+                'id_proof': id_path,
+            }
+            log_debug(f"OTP sent to {email} for purohit registration. Files saved temp.")
+
+            messages.info(request, f"A 6-digit OTP has been sent to {email}. Please verify to complete registration.")
+            return redirect('otp_verify')
         else:
             log_debug(f"PriestRegistrationForm is INVALID: {form.errors}")
     else:
-        form = PriestRegistrationForm()
+        # Pre-fill from session if available
+        pending = request.session.get('pending_registration')
+        initial_data = {}
+        if pending and pending.get('type') == 'purohit':
+            initial_data = {
+                'fullname': pending.get('fullname'),
+                'mobile': pending.get('mobile'),
+                'email': pending.get('email'),
+                'experience': pending.get('experience'),
+                'language': pending.get('language'),
+                'location': pending.get('location'),
+                'specialization': pending.get('specialization'),
+                'gothram': pending.get('gothram'),
+                'qualification': pending.get('qualification'),
+                'qualification_place': pending.get('qualification_place'),
+                'formal_vedic_training': pending.get('formal_vedic_training'),
+                'knows_smaardham': pending.get('knows_smaardham'),
+                'organize_scientifically': pending.get('organize_scientifically'),
+                'can_perform_rituals': pending.get('can_perform_rituals'),
+            }
+        form = PriestRegistrationForm(initial=initial_data)
+    from .models import Puja
     services = Puja.objects.filter(is_active=True).order_by('display_order', 'title')
     return render(request, 'pages/purohit_signup.html', {'form': form, 'services': services})
     
@@ -531,7 +755,7 @@ def _handle_priest_booking_action(request, profile):
     additional_priest_rel = None
 
     try:
-        booking = Booking.objects.get(Q(pk=booking_id) & Q(priest=profile))
+        booking = Booking.objects.get(Q(pk=booking_id) & Q(assigned_purohit=profile))
     except Booking.DoesNotExist:
         pass
 
@@ -558,8 +782,10 @@ def _handle_priest_booking_action(request, profile):
                     messages.error(request, "Cancellations must be made at least 24 hours before the Puja time.")
                     return redirect(redirect_target)
 
-            additional_priest_rel.status = 'cancelled'
+            additional_priest_rel.status = 'cancelled_by_purohit'
             additional_priest_rel.save()
+            booking.extra_priest_cancelled = True
+            booking.save(skip_validation=True)
             booking.restore_slot_availability(priest=profile)
             # Notify relevant parties
             try:
@@ -633,7 +859,8 @@ def _handle_priest_booking_action(request, profile):
             messages.error(request, "Cancellations must be made at least 24 hours before the Puja time.")
             return redirect(redirect_target)
         
-        new_status = 'cancelled'
+        new_status = 'cancelled_by_purohit'
+        booking.lead_priest_cancelled = True
 
     # --- Case 2: Status update (Accept/Reject) ---
     if not new_status:
@@ -657,7 +884,7 @@ def _handle_priest_booking_action(request, profile):
     booking.save(skip_validation=True)
     
     # Restore availability if priest cancelled/rejected
-    if new_status == 'cancelled':
+    if new_status in ['cancelled', 'cancelled_by_purohit']:
         booking.restore_slot_availability(priest=profile)
     
     # --- Update Priest Performance & Notifications ---
@@ -674,7 +901,7 @@ def _handle_priest_booking_action(request, profile):
             message=f"Priest {profile.fullname} has confirmed your booking for {get_service_title(booking.service)}.",
             notification_type='booking_confirmed'
         )
-    elif new_status == 'cancelled': # Priest Cancelled or Rejected
+    elif new_status in ['cancelled', 'cancelled_by_purohit']: # Priest Cancelled or Rejected
         performance.total_assigned += 1 
         if old_status == 'pending':
             performance.rejected_count += 1
@@ -715,7 +942,7 @@ def _handle_priest_booking_action(request, profile):
         performance.update_rating()
     
     # If rejected/cancelled, restore availability
-    if new_status == 'cancelled':
+    if new_status in ['cancelled', 'cancelled_by_purohit']:
         booking.restore_slot_availability()
     
     # Send status update email and notify admin
@@ -742,7 +969,7 @@ def _handle_priest_booking_action(request, profile):
 
         # 1. To Devotee: Direct status update
         if new_status == 'confirmed':
-            devotee_subject = 'Booking CONFIRMED – Karya Siddhi'
+            devotee_subject = 'Booking CONFIRMED â€“ Karya Siddhi'
             devotee_msg = (
                 f"Namaste {booking.devotee_name},\n\n"
                 f"Great news! Your booking for '{service_title}' has been CONFIRMED by Priest {profile.fullname}.\n\n"
@@ -751,10 +978,10 @@ def _handle_priest_booking_action(request, profile):
                 f"The priest will reach out to you shortly. You can also view details on your dashboard.\n\n"
                 f"Regards,\nKarya Siddhi Team"
             )
-        elif new_status == 'cancelled':
+        elif new_status in ['cancelled', 'cancelled_by_purohit']:
             is_rejection = (old_status == 'pending')
             subject_prefix = 'Booking REJECTED' if is_rejection else 'Booking CANCELLED by Priest'
-            devotee_subject = f'{subject_prefix} – Karya Siddhi'
+            devotee_subject = f'{subject_prefix} â€“ Karya Siddhi'
             
             if is_rejection:
                 reason_part = "could not be confirmed by the priest at this time."
@@ -796,7 +1023,7 @@ def _handle_priest_booking_action(request, profile):
                 f"Status: CONFIRMED\n\n"
                 f"Regards,\nKarya Siddhi System"
             )
-        elif new_status == 'cancelled':
+        elif new_status in ['cancelled', 'cancelled_by_purohit']:
             is_rejection = (old_status == 'pending')
             label = "REJECTED" if is_rejection else "CANCELLED BY PRIEST"
             admin_subject = f'[{label}] Booking #{booking.id} - {service_title}'
@@ -839,7 +1066,7 @@ def _handle_priest_booking_action(request, profile):
                 f"Please ensure you arrive on time. Your dashboard has been updated.\n\n"
                 f"Regards,\nKarya Siddhi Team"
             )
-        elif new_status == 'cancelled':
+        elif new_status in ['cancelled', 'cancelled_by_purohit']:
             is_rejection = (old_status == 'pending')
             label = "rejected" if is_rejection else "cancelled"
             priest_subject = f'Booking #{booking.id} {label.capitalize()}'
@@ -961,7 +1188,7 @@ def purohit_dashboard(request):
     # --- FIX: Define additional_assignments BEFORE using it in the loop below ---
     additional_assignments = BookingAdditionalPriest.objects.filter(
         priest=profile
-    ).select_related('booking', 'booking__priest').order_by('-booking__booking_date')
+    ).select_related('booking', 'booking__assigned_purohit').order_by('-booking__booking_date')
 
     for b in upcoming_bookings:
         # Determine 24h guard (reused for both lead and assistant)
@@ -1143,7 +1370,11 @@ def api_save_availability(request):
         return JsonResponse({'error': str(e)}, status=500)
 
 def api_public_priest_availability(request, priest_id):
-    """Public API to get availability for a specific priest (for booking)."""
+    """Public API to get availability for a specific priest (for booking).
+    
+    Per redesign: always return slots regardless of PriestAvailability record.
+    Booking should never be blocked by availability status.
+    """
     date_str = request.GET.get('date')
     if not date_str:
         return JsonResponse({'error': 'Date required'}, status=400)
@@ -1151,108 +1382,30 @@ def api_public_priest_availability(request, priest_id):
     try:
         priest = get_object_or_404(PriestProfile, pk=priest_id)
         
+        # Availability record is optional — used only for notes
         availability = PriestAvailability.objects.filter(
             priest=priest,
             date=date_str
         ).first()
+
+        # Always generate dynamic slots regardless of availability record
+        from core.utils.slot_generator import SlotGeneratorService
+        lock_token = request.session.get('booking_lock_token')
         
-        if not availability:
-            return JsonResponse({'exists': False})
-
-        # Fetch existing bookings for this priest on this date to check exclusivity
-        bookings = Booking.objects.filter(
-            Q(priest=priest) | Q(additional_priest_relationships__priest=priest),
-            booking_date=date_str,
-            status__in=['pending', 'confirmed']
-        ).exclude(additional_priest_relationships__status='cancelled').distinct()
-        
-        # Helper to convert string to time if needed
-        def to_time(t):
-            if not t: return None
-            if isinstance(t, str):
-                for fmt in ('%H:%M:%S', '%H:%M'):
-                    try:
-                        from datetime import datetime
-                        return datetime.strptime(t, fmt).time()
-                    except ValueError:
-                        continue
-            return t
-
-        # Helper to check if a specific slot is already booked
-        def is_slot_booked(start, end):
-            # Support Many-to-Many relationships:
-            # A Purohit can serve multiple devotees in the same time slot (group pujas)
-            return False
-
-        # Get current time for Today's date comparison
-        now = timezone.localtime(timezone.now())
-        is_today = date_str == now.date().isoformat()
-        current_time = now.time()
-
-        forty_eight_hours_later = now + timedelta(hours=48)
-
-        def is_past(t):
-            # 1. Base check for past time TODAY
-            if is_today:
-                t_obj = to_time(t)
-                if t_obj and t_obj < current_time:
-                    return True
-            return False
-
-        def is_48h_blocked(t):
-            # 2. Enforce 48-hour booking rule (align with Model)
-            if t:
-                try:
-                    t_obj = to_time(t)
-                    b_dt = timezone.make_aware(datetime.combine(datetime.fromisoformat(date_str).date(), t_obj))
-                    if b_dt < forty_eight_hours_later:
-                        return True
-                except:
-                    pass
-            return False
-
-        # Build custom slots with availability check
-        filtered_custom_slots = []
-        for slot in availability.custom_slots:
-            start_time = slot.get('start')
-            slot_booked = is_slot_booked(start_time, slot.get('end'))
-            filtered_custom_slots.append({
-                'start': start_time,
-                'end': slot.get('end'),
-                'label': slot.get('label'),
-                'available': not slot_booked and not is_past(start_time),
-                'forty_eight_blocked': is_48h_blocked(start_time)
-            })
-
-        def slot_info(available_flag, start, end):
-            """Build a slot dict with availability details and 48h blocking flags."""
-            if not available_flag or not start:
-                return None
-            booked = is_slot_booked(start, end)
-            blocked_48h = is_48h_blocked(start)
-            return {
-                'available': available_flag and not booked and not is_past(start),
-                'start': start,
-                'end': end,
-                'booked': booked,
-                'forty_eight_blocked': blocked_48h,
-            }
-
-        m = slot_info(availability.morning_available, availability.morning_start, availability.morning_end)
-        a = slot_info(availability.afternoon_available, availability.afternoon_start, availability.afternoon_end)
-        e = slot_info(availability.evening_available, availability.evening_start, availability.evening_end)
+        dynamic_slots = SlotGeneratorService.generate_slots(
+            date_str=date_str,
+            priest=priest,
+            session_lock_token=lock_token
+        )
 
         return JsonResponse({
             'exists': True,
-            'morning': m['available'] if m else False,
-            'afternoon': a['available'] if a else False,
-            'evening': e['available'] if e else False,
-            'morning_slot': m,
-            'afternoon_slot': a,
-            'evening_slot': e,
-            'custom_slots': filtered_custom_slots,
+            'slots': dynamic_slots,
             'date': date_str,
-            'notes': availability.notes,
+            'notes': availability.notes if availability else '',
+            'morning': any(s['available'] for s in dynamic_slots if s['start'] < '12:00'),
+            'afternoon': any(s['available'] for s in dynamic_slots if '12:00' <= s['start'] < '17:00'),
+            'evening': any(s['available'] for s in dynamic_slots if s['start'] >= '17:00'),
         })
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
@@ -1272,9 +1425,15 @@ def api_service_availability(request, service_slug):
         
         # 1. Find all priests offering this service
         if service_slug and service_slug != 'custom':
-            priests = PriestProfile.objects.filter(services__contains=service_slug)
+            priests = PriestProfile.objects.filter(services__contains=[service_slug])
         else:
             priests = PriestProfile.objects.all()
+        
+        # Initialize counts locally with explicit typing for Pyre
+        m_count: int = 0
+        a_count: int = 0
+        e_count: int = 0
+        custom_counts: dict[str, int] = {}
         
         availability_summary = {
             'morning_count': 0,
@@ -1285,121 +1444,75 @@ def api_service_availability(request, service_slug):
             'available_priests': []
         }
 
-        now = timezone.localtime(timezone.now())
-        is_today = date_str == now.date().isoformat()
-        current_time = now.time()
-        forty_eight_hours_later = now + timedelta(hours=48)
-        from datetime import datetime
+        from core.utils.slot_generator import SlotGeneratorService
+        lock_token = request.session.get('booking_lock_token')
 
-        def to_time(t):
-            if not t: return None
-            if isinstance(t, str):
-                for fmt in ('%H:%M:%S', '%H:%M'):
-                    try:
-                        return datetime.strptime(t, fmt).time()
-                    except ValueError:
-                        continue
-            return t
-
-        def is_past(t):
-            if is_today:
-                t_obj = to_time(t)
-                if t_obj and t_obj < current_time:
-                    return True
-            return False
-
-        def is_48h_blocked(t):
-            if t:
-                try:
-                    t_obj = to_time(t)
-                    b_dt = timezone.make_aware(datetime.combine(datetime.fromisoformat(date_str).date(), t_obj))
-                    if b_dt < forty_eight_hours_later:
-                        return True
-                except:
-                    pass
-            return False
-
-        for priest in priests:
-            avail = PriestAvailability.objects.filter(priest=priest, date=date_str).first()
-            if not avail:
-                continue
-                
-            bookings = Booking.objects.filter(
-                Q(priest=priest) | (Q(additional_priest=priest) & Q(extra_priest_cancelled=False)) | Q(additional_priest_relationships__priest=priest, additional_priest_relationships__status__in=['pending', 'confirmed']),
-                booking_date=date_str,
-                status__in=['pending', 'confirmed']
-            ).distinct()
-
-            def is_booked(start, end):
-                # Support Many-to-Many relationships:
-                # Do not deduct from available pool if already booked by someone else
-                return False
-
-            # Determine if slot is 48h blocked
-            m_48h = is_48h_blocked(avail.morning_start)
-            a_48h = is_48h_blocked(avail.afternoon_start)
-            e_48h = is_48h_blocked(avail.evening_start)
-
-            # Track availability even if filtered for modal, to keep counts accurate
-            m_avail = avail.morning_available and not is_booked(avail.morning_start, avail.morning_end) and not is_past(avail.morning_start) and not m_48h
-            if m_avail: availability_summary['morning_count'] += 1
-            
-            a_avail = avail.afternoon_available and not is_booked(avail.afternoon_start, avail.afternoon_end) and not is_past(avail.afternoon_start) and not a_48h
-            if a_avail: availability_summary['afternoon_count'] += 1
-            
-            e_avail = avail.evening_available and not is_booked(avail.evening_start, avail.evening_end) and not is_past(avail.evening_start) and not e_48h
-            if e_avail: availability_summary['evening_count'] += 1
-            
-            c_avail_list = []
-            for slot in avail.custom_slots:
-                ts = slot.get('start')
-                te = slot.get('end')
-                label = slot.get('label', 'Special')
-                if ts and te:
-                    if not is_booked(ts, te) and not is_past(ts) and not is_48h_blocked(ts):
-                        availability_summary['custom_slots'][label] = availability_summary['custom_slots'].get(label, 0) + 1
-                        c_avail_list.append(slot)
-
-            # Filtering logic for the modal (available_priests list)
-            is_valid_candidate = False
-            if slot_type:
-                if slot_type == 'morning' and m_avail: is_valid_candidate = True
-                elif slot_type == 'afternoon' and a_avail: is_valid_candidate = True
-                elif slot_type == 'evening' and e_avail: is_valid_candidate = True
-                elif slot_type == 'custom' and start_time_req:
-                    for cs in c_avail_list:
-                        if cs.get('start') == start_time_req:
-                            is_valid_candidate = True
-                            break
-            else:
-                # If no slot_type provided, return anyone available anytime (default behavior for Step 1 check)
-                is_valid_candidate = (m_avail or a_avail or e_avail or len(c_avail_list) > 0)
-
-            if is_valid_candidate:
-                availability_summary['available_priests'].append({
-                    'id': priest.id,
-                    'fullname': priest.fullname,
-                    'photo': priest.photo.url if priest.photo else None,
-                    'experience': priest.experience,
-                    'location': priest.location
-                })
-
-        # Fetch required priests for this service to validate slot visibility
+        # 1. Fetch required priests for this service
         required_purohits = 1
+        service_obj = None
         if service_slug and service_slug != 'custom':
             service_obj = Puja.objects.filter(slug=service_slug).first()
             if service_obj:
-                required_purohits = service_obj.required_purohits
+                required_purohits = int(service_obj.required_purohits)
 
-        availability_summary['has_any'] = len(availability_summary['available_priests']) >= required_purohits
+        # 2. Find all candidate priests
+        if service_slug and service_slug != 'custom':
+            # For JSONField lists in Postgres, use list wrapper for __contains
+            candidate_priests = PriestProfile.objects.filter(services__contains=[service_slug])
+        else:
+            candidate_priests = PriestProfile.objects.all()
+
+        # 3. Generate dynamic slots for this date
+        # We need overall availability, so we'll check slots for each priest
+        all_slots = SlotGeneratorService.generate_slots(date_str=date_str)
         
-        # Add boolean flags for frontend dropdowns (service_detail_content.html)
-        # ONLY show slot if available priest count meets the requirement
-        availability_summary['morning'] = availability_summary['morning_count'] >= required_purohits
-        availability_summary['afternoon'] = availability_summary['afternoon_count'] >= required_purohits
-        availability_summary['evening'] = availability_summary['evening_count'] >= required_purohits
-        
-        return JsonResponse(availability_summary)
+        # 4. For each dynamic slot, count how many priests are available
+        available_priests_for_requested_slot = []
+        for slot in all_slots:
+            slot_start = datetime.strptime(slot['start'], '%H:%M').time()
+            slot_end = datetime.strptime(slot['end'], '%H:%M').time()
+            
+            slot['priest_count'] = 0
+            slot['available_priests'] = []
+            
+            for priest in candidate_priests:
+                is_avail = SlotGeneratorService.check_priest_availability(priest, datetime.strptime(date_str, '%Y-%m-%d').date(), slot_start, slot_end)
+                is_booked = SlotGeneratorService.is_slot_booked(priest, date_str, slot_start, slot_end, lock_token)
+                
+                if is_avail and not is_booked:
+                    p_data = {
+                        'id': priest.id,
+                        'fullname': priest.fullname,
+                        'photo': priest.photo.url if priest.photo else None,
+                        'experience': priest.experience,
+                        'location': priest.location
+                    }
+                    slot['priest_count'] += 1
+                    slot['available_priests'].append(p_data)
+                    
+                    # If this is the slot the user specifically requested via query params, add to global list
+                    if start_time_req and end_time_req:
+                        try:
+                            req_start = datetime.strptime(start_time_req, '%H:%M').time()
+                            req_end = datetime.strptime(end_time_req, '%H:%M').time()
+                            if slot_start == req_start and slot_end == req_end:
+                                available_priests_for_requested_slot.append(p_data)
+                        except:
+                            pass
+            
+            # Unrestricted Booking: Slots are always available for selection if not in the past.
+            # We skip the required_purohits validation here.
+            slot['available'] = not slot['is_past']
+
+        # Construct final response
+        return JsonResponse({
+            'exists': True,
+            'slots': all_slots,
+            'date': date_str,
+            'required_purohits': required_purohits,
+            'available_priests': available_priests_for_requested_slot, # Populate for modal
+            'has_any': any(s['available'] for s in all_slots)
+        })
     except Exception as e:
         log_debug(f"API ERROR (service_availability): {str(e)}")
         return JsonResponse({'error': str(e)}, status=500)
@@ -1421,13 +1534,18 @@ def book_service(request, service_slug):
         
     # Find priests who offer this service
     if service_slug == 'custom':
-        priests = PriestProfile.objects.all()
+        priests = PriestProfile.objects.filter(status='APPROVED')
     else:
-        priests = PriestProfile.objects.filter(services__contains=service_slug)
+        # For JSONField lists in Postgres, use list wrapper for __contains
+        priests = PriestProfile.objects.filter(services__contains=[service_slug], status='APPROVED')
     
-    # Filter by availability if date and slot are provided
-    selected_date = request.GET.get('date')
-    selected_slot = request.GET.get('slot')
+    # Filtering by date/slot for priest list if provided
+    selected_date = request.GET.get('date') or request.POST.get('booking_date')
+    selected_slot = request.GET.get('slot') or request.POST.get('slot_type')
+    
+    # Correcting dynamic/custom mismatch
+    if selected_slot == 'dynamic':
+        selected_slot = 'custom'
     
     # Devotee details to carry forward
     devotee_data = {
@@ -1437,6 +1555,7 @@ def book_service(request, service_slug):
         'date': selected_date,
         'slot': selected_slot,
         'language': request.GET.get('language', ''),
+        'parent_booking_id': request.GET.get('parent_booking_id', ''),
     }
 
     # Filter by requirements (Language)
@@ -1466,48 +1585,9 @@ def book_service(request, service_slug):
             pass
 
     if selected_date and selected_slot:
-        available_priest_ids = []
-        for priest in priests:
-            # Check availability for the date
-            avail = PriestAvailability.objects.filter(priest=priest, date=selected_date).first()
-            if avail:
-                slot_available = False
-                slot_start = None
-                slot_end = None
-                
-                if selected_slot == 'morning':
-                    slot_available = avail.morning_available
-                    slot_start, slot_end = avail.morning_start, avail.morning_end
-                elif selected_slot == 'afternoon':
-                    slot_available = avail.afternoon_available
-                    slot_start, slot_end = avail.afternoon_start, avail.afternoon_end
-                elif selected_slot == 'evening':
-                    slot_available = avail.evening_available
-                    slot_start, slot_end = avail.evening_start, avail.evening_end
-                
-                if slot_available and slot_start and slot_end:
-                    # Check if already booked (pending or confirmed)
-                    booked = Booking.objects.filter(
-                        Q(priest=priest) | Q(additional_priest_relationships__priest=priest),
-                        booking_date=selected_date,
-                        status__in=['pending', 'confirmed'],
-                        start_time__lt=slot_end,
-                        end_time__gt=slot_start
-                    ).exclude(additional_priest_relationships__status='cancelled').distinct().exists()
-                    
-                    if not booked:
-                        available_priest_ids.append(priest.id)
-        
-        priests = priests.filter(id__in=available_priest_ids)
-        
-        # Final safety: Block list if we don't have enough priests for the service
-        required_purohits = 1
-        if service and hasattr(service, 'required_purohits'):
-            required_purohits = service.required_purohits
-        
-        if priests.count() < required_purohits:
-            priests = priests.none()
-            messages.error(request, "Currently this puja is not available for the selected slot as the required number of purohits are not available.")
+        # Note: Availability filtering removed per user request: "Allow booking regardless of current Purohit availability"
+        # We still calculate available_priest_ids if we want to show 'Available' badges, but we don't filter.
+        pass
 
     context = {
         'service': service,
@@ -1531,15 +1611,16 @@ def book_priest(request, priest_id):
     # Parse minimum service price for form pre-fill
     service_min_price = 0
     service_price = service.price if service else None
-    if service_price:
-        import re
-        nums = re.findall(r'[\d,]+', service_price)
-        if nums:
-            service_min_price = int(nums[0].replace(',', ''))
+    if service_price is not None:
+        try:
+            service_min_price = int(service_price)
+        except (ValueError, TypeError):
+            service_min_price = 0
     required_purohits = service.required_purohits if service else 1
 
     context = {
         'priest': priest,
+        'assigned_purohit': priest,
         'service': service,
         'service_slug': service_slug,
         'today_date': timezone.localtime(timezone.now()).date().isoformat(),
@@ -1551,17 +1632,74 @@ def book_priest(request, priest_id):
             'nakshatram': request.GET.get('nakshatram', ''),
             'date': request.GET.get('date', ''),
             'slot': request.GET.get('slot', ''),
+            'parent_booking_id': request.GET.get('parent_booking_id', ''),
         }
     }
+
+    # Set temporary lock if date and slot are pre-filled (Step 3 Entry)
+    pre_date = context['prefill_data']['date']
+    pre_slot = context['prefill_data']['slot']
+    if pre_date and pre_slot:
+        from core.utils.slot_generator import SlotGeneratorService
+        # If pre_slot is a time like '09:00', we need to handle it.
+        # TemporarySlotLock now has start_time and end_time, so let's use them.
+        s_time = None
+        e_time = None
+        if ':' in pre_slot:
+            s_time = datetime.strptime(pre_slot, '%H:%M').time()
+            # We need to compute end_time or fetch it.
+            # For simplicity, we can fetch all slots for this date/priest and find the match.
+            slots = SlotGeneratorService.generate_slots(date_str=pre_date, priest=priest)
+            match = next((s for s in slots if s['start'] == pre_slot), None)
+            if match:
+                e_time = datetime.strptime(match['end'], '%H:%M').time()
+        
+        # Check if already locked by someone else
+        lock_q = Q(priest=priest, date=pre_date, is_active=True, expires_at__gt=timezone.now())
+        if s_time and e_time:
+            lock_q &= Q(start_time__lt=e_time, end_time__gt=s_time)
+        else:
+            lock_q &= Q(slot_type=pre_slot)
+            
+        existing_lock = TemporarySlotLock.objects.filter(lock_q).exclude(token=request.session.get('booking_lock_token')).exists()
+        
+        if existing_lock:
+            messages.error(request, "This slot has just been locked by another user. Please select another slot or priest.")
+            return redirect('book_service', service_slug=service_slug)
+        
+        # Create or update lock for this session
+        lock_token = request.session.get('booking_lock_token')
+        if not lock_token:
+            lock_token = str(uuid.uuid4())
+            request.session['booking_lock_token'] = lock_token
+        
+        lock_defaults = {
+            'expires_at': timezone.now() + timedelta(minutes=10),
+            'is_active': True
+        }
+        if s_time and e_time:
+            lock_defaults['start_time'] = s_time
+            lock_defaults['end_time'] = e_time
+
+        TemporarySlotLock.objects.update_or_create(
+            token=lock_token,
+            priest=priest,
+            date=pre_date,
+            slot_type=pre_slot if ':' not in pre_slot else 'custom',
+            defaults=lock_defaults
+        )
 
     if request.method == 'POST':
         # Handle booking submission
         booking_date = request.POST.get('booking_date')
+        # Determine slot type and times
         slot_type = request.POST.get('slot_type')
+        if slot_type == 'dynamic':
+            slot_type = 'custom'
         start_time = request.POST.get('start_time')
         end_time = request.POST.get('end_time')
         special_requests = request.POST.get('special_requests', '')
-        # Support multiple additional priests — getlist returns all values for the same key
+        # Support multiple additional priests â€” getlist returns all values for the same key
         additional_priest_ids = request.POST.getlist('additional_priest_id')
         # Filter out empty strings
         additional_priest_ids = [pid for pid in additional_priest_ids if pid]
@@ -1570,9 +1708,17 @@ def book_priest(request, priest_id):
         if not all([booking_date, slot_type, start_time, end_time]):
              messages.error(request, "Please fill all required fields.")
         else:
-            # Backend Validation: Prevent past dates/times AND enforce 48h lead time
+            # Backend Validation: Prevent past dates/times AND enforce dynamic lead time
+            from core.utils.config import get_config
+            min_lead_time_val = get_config('MIN_BOOKING_LEAD_TIME', 48)
+            try:
+                min_lead_time_hours = int(min_lead_time_val)
+            except (ValueError, TypeError):
+                min_lead_time_hours = 48
+
             now = timezone.localtime(timezone.now())
-            forty_eight_hours_later = now + timedelta(hours=48)
+            lead_time_limit = now + timedelta(hours=min_lead_time_hours)
+            
             try:
                 # Convert booking_date string to date object
                 b_date = datetime.strptime(booking_date, '%Y-%m-%d').date()
@@ -1594,76 +1740,28 @@ def book_priest(request, priest_id):
 
                 booking_datetime = timezone.make_aware(datetime.combine(b_date, t_start))
                 
-                if booking_datetime < forty_eight_hours_later:
-                    messages.error(request, "Bookings must be made at least 48 hours in advance.")
-                    return render(request, 'pages/booking_form.html', context)
-            except Exception as e:
-                messages.error(request, f"Invalid date/time format: {str(e)}")
-                return render(request, 'pages/booking_form.html', context)
-
-            # --- Enforce Required Priest Count & Global Availability ---
-            selected_total = 1 + len(additional_priest_ids)
-            if selected_total < required_purohits:
-                # Many-to-many relationship fix: Demote this from a hard error to a warning
-                # Allows devotees to book available purohits even if the full required quota isn't met
-                messages.warning(request, f"Note: This puja usually suggests {required_purohits} purohits. Proceeding with {selected_total}.")
-
-            try:
-                # 1. Total available priests for this service/slot check
-                # This ensures the "Currently this puja is not available for the selected slot" rule
-                if service_slug and service_slug != 'custom':
-                    all_offering_priests = PriestProfile.objects.filter(services__contains=service_slug)
-                else:
-                    all_offering_priests = PriestProfile.objects.all()
-                available_count = 0
-                for p_candidate in all_offering_priests:
-                    # Many-to-many relationship: no exclusive booking lock checks here either
-                        # Also check PriestAvailability
-                        from .models import PriestAvailability
-                        avail_obj = PriestAvailability.objects.filter(priest=p_candidate, date=booking_date).first()
-                        if avail_obj:
-                             # Check if any slot matches the requested timeframe
-                             # For simplicity, if they have ANY slot that overlaps, we count them as "available"
-                             # but strictly we should check morning/afternoon/evening/custom
-                             if slot_type == 'morning' and avail_obj.morning_available: available_count += 1
-                             elif slot_type == 'afternoon' and avail_obj.afternoon_available: available_count += 1
-                             elif slot_type == 'evening' and avail_obj.evening_available: available_count += 1
-                             elif slot_type == 'custom':
-                                 for cs in avail_obj.custom_slots:
-                                     if cs.get('start') == start_time:
-                                         available_count += 1
-                                         break
-
-                if available_count < required_purohits:
-                    messages.error(request, "Currently this puja is not available for the selected slot.")
+                if booking_datetime < lead_time_limit:
+                    messages.error(request, f"Bookings must be made at least {min_lead_time_hours} hours in advance. Earliest possible: {lead_time_limit.strftime('%d-%m-%Y %I:%M %p')}")
                     return render(request, 'pages/booking_form.html', context)
 
-                # --- Validate & fetch additional priests ---
-                additional_priests = []
-                seen_ids = set()
-                for ap_id in additional_priest_ids:
-                    if ap_id in seen_ids:
-                        continue
-                    seen_ids.add(ap_id)
-                    try:
-                        ap = PriestProfile.objects.get(pk=ap_id)
-                    except PriestProfile.DoesNotExist:
-                        messages.error(request, f"Priest with ID {ap_id} not found.")
-                        return render(request, 'pages/booking_form.html', context)
-                    if ap == priest:
-                        messages.error(request, f"Additional priest cannot be the same as the primary priest.")
-                        return render(request, 'pages/booking_form.html', context)
-                    # Many-to-many relationship: no exclusive booking lock checks for additional priests either
-                    additional_priests.append(ap)
-
+                # Unrestricted Booking: We only assign the primary priest selected by the user.
+                # All additional priest logic is removed from the initial booking flow.
+                
                 service_display = 'Custom Service'
                 if service and hasattr(service, 'title'):
                     service_display = service.title
                 elif service_slug and service_slug != 'custom':
                     service_display = service_slug.replace('-', ' ').title()
 
-                booking = Booking(
-                    priest=priest,
+                parent_booking = None
+                parent_id = request.POST.get('parent_booking_id')
+                if parent_id:
+                    parent_booking = Booking.objects.filter(pk=parent_id).first()
+
+                booking = Booking.objects.create(
+                    assigned_purohit=priest,
+                    parent_booking=parent_booking,
+                    puja=service if not isinstance(service, dict) else None,
                     devotee=request.user,
                     service=service_display,
                     booking_date=booking_date,
@@ -1677,146 +1775,23 @@ def book_priest(request, priest_id):
                     nakshatram=request.POST.get('nakshatram', ''),
                     special_requests=special_requests,
                     amount=request.POST.get('amount') or service_min_price,
-                    status='pending_payment'
+                    status='pending_payment',
+                    payment_status='PENDING',
+                    required_purohits=service.required_purohits if (service and hasattr(service, 'required_purohits')) else 1
                 )
 
                 booking.full_clean()
                 booking.save()
 
-                # Save additional priests via through-model
-                for ap in additional_priests:
-                    BookingAdditionalPriest.objects.get_or_create(
-                        booking=booking,
-                        priest=ap,
-                        defaults={'status': 'pending'}
-                    )
+                # Note: Booking confirmation emails are now sent ONLY after successful payment
+                # via Celery task in payments.services.payment_service.process_payment_success (to be updated)
+
+                summary_booking_id = parent_booking.id if parent_booking else booking.id
                 
-                # Send Confirmation Emails
-                try:
-                    log_debug(f"Attempting to send booking confirmation emails for Booking #{booking.id}...")
-                    devotee_email = request.user.email
-                    service_title = service.title if service and hasattr(service, 'title') else 'Custom Service'
-                    priest_name = priest.fullname
+                messages.success(request, f"Booking for {service_display} created! Please review your booking.")
+                # Redirect to Booking Summary instead of Payment
+                return redirect('booking_summary', booking_id=summary_booking_id)
 
-                    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@karyasiddhi.com')
-
-                    extra_names = ', '.join(ap.fullname for ap in additional_priests)
-                    priest_info = f"Primary Priest: {priest_name}"
-                    if extra_names:
-                        priest_info += f"\nAdditional Priest(s): {extra_names}"
-
-                    # 1. To Devotee
-                    try:
-                        devotee_dashboard_link = f"{settings.SITE_URL if hasattr(settings, 'SITE_URL') else ''}/devotee/dashboard/"
-                        send_mail(
-                            'Booking Request Received – Karya Siddhi',
-                            f"Namaste {booking.devotee_name},\n\n"
-                            f"Thank you for choosing Karya Siddhi. We have received your booking request for '{service_title}'.\n\n"
-                            f"Booking Summary:\n"
-                            f"- {priest_info}\n"
-                            f"- Date: {booking.booking_date}\n"
-                            f"- Time: {format_time_display(booking.start_time)} - {format_time_display(booking.end_time)}\n"
-                            f"- Location: {booking.devotee_address}\n\n"
-                            f"Status: Awaiting Priest Confirmation\n"
-                            f"The priests will review and confirm your request shortly.\n\n"
-                            f"You can view your booking details here:\n{devotee_dashboard_link}\n\n"
-                            "Regards,\nKarya Siddhi Team",
-                            from_email,
-                            [devotee_email],
-                            fail_silently=True,
-                        )
-                    except Exception as e:
-                        log_debug(f"Devotee email failed: {e}")
-
-                    # 2. To Primary Priest
-                    try:
-                        priest_dashboard_link = f"{settings.SITE_URL if hasattr(settings, 'SITE_URL') else ''}/purohit/dashboard/"
-                        priest_message = (
-                            f"Hello {priest_name},\n\n"
-                            f"A new devotee ({booking.devotee_name}) has requested your service for '{service_title}'.\n\n"
-                            f"Schedule Details:\n"
-                            f"- Date: {booking.booking_date}\n"
-                            f"- Time: {format_time_display(booking.start_time)} - {format_time_display(booking.end_time)}\n"
-                            f"- Location: {booking.devotee_address}\n\n"
-                            f"Other Priest(s): {extra_names if extra_names else 'None'}\n\n"
-                            f"Devotee Details:\n"
-                            f"- Phone: {booking.devotee_phone}\n"
-                            f"- Special Requests: {booking.special_requests or 'None'}\n\n"
-                            f"Please log in to your dashboard to confirm this booking:\n{priest_dashboard_link}\n\n"
-                            "Regards,\nKarya Siddhi Team"
-                        )
-                        send_mail(
-                            f'New Service Request: {service_title}',
-                            priest_message,
-                            from_email,
-                            [priest.user.email],
-                            fail_silently=True,
-                        )
-                    except Exception as e:
-                        log_debug(f"Primary priest email failed: {e}")
-
-                    # 3. To Each Additional Priest
-                    for ap in additional_priests:
-                        try:
-                            add_priest_dashboard_link = f"{settings.SITE_URL if hasattr(settings, 'SITE_URL') else ''}/purohit/dashboard/"
-                            add_priest_message = (
-                                f"Hello {ap.fullname},\n\n"
-                                f"A new devotee ({booking.devotee_name}) has requested you as an additional priest for '{service_title}'.\n\n"
-                                f"Primary Priest: {priest_name}\n"
-                                f"Schedule Details:\n"
-                                f"- Date: {booking.booking_date}\n"
-                                f"- Time: {format_time_display(booking.start_time)} - {format_time_display(booking.end_time)}\n"
-                                f"- Location: {booking.devotee_address}\n\n"
-                                f"Devotee Details:\n"
-                                f"- Phone: {booking.devotee_phone}\n"
-                                f"- Special Requests: {booking.special_requests or 'None'}\n\n"
-                                f"Please log in to your dashboard to confirm this booking:\n{add_priest_dashboard_link}\n\n"
-                                "Regards,\nKarya Siddhi Team"
-                            )
-                            send_mail(
-                                f'New Service Request (Additional Priest): {service_title}',
-                                add_priest_message,
-                                from_email,
-                                [ap.user.email],
-                                fail_silently=True,
-                            )
-                        except Exception as e:
-                            log_debug(f"Additional priest email failed for {ap.fullname}: {e}")
-
-                    # 4. To Admin
-                    try:
-                        admin_dashboard_link = f"{settings.SITE_URL if hasattr(settings, 'SITE_URL') else ''}/admin-portal/"
-                        admin_emails = list(User.objects.filter(is_superuser=True).exclude(email='').values_list('email', flat=True)) or [from_email]
-                        extra_lines = ''.join(
-                            f"Additional Priest: {ap.fullname} (Phone: {ap.mobile})\n"
-                            for ap in additional_priests
-                        )
-                        admin_message = (
-                            f"A new booking (ID #{booking.id}) has been submitted.\n\n"
-                            f"Service: {service_title}\n"
-                            f"Primary Priest: {priest_name} (Phone: {priest.mobile})\n"
-                            + extra_lines +
-                            f"Devotee: {booking.devotee_name} (Phone: {booking.devotee_phone})\n"
-                            f"Requested Date: {booking.booking_date}\n\n"
-                            f"System: Pending action from Priests.\n\n"
-                            f"View in Admin Portal: {admin_dashboard_link}\n\n"
-                            f"Regards,\nKarya Siddhi System"
-                        )
-                        send_mail(
-                            'New Booking Request Alert',
-                            admin_message,
-                            from_email,
-                            admin_emails,
-                            fail_silently=True,
-                        )
-                    except Exception as e:
-                        log_debug(f"Admin email failed: {e}")
-
-                except Exception as e:
-                    log_debug(f"Unexpected error in email logic: {e}")
-
-                messages.success(request, "Booking created! please complete the payment to proceed.")
-                return redirect('initiate_payment', booking_id=booking.id)
             except ValidationError as e:
                 # Handle dictionary errors or simple list errors
                 if hasattr(e, 'message_dict'):
@@ -1829,8 +1804,55 @@ def book_priest(request, priest_id):
             except Exception as e:
                 log_debug(f"Unexpected booking error: {e}")
                 messages.error(request, f"An unexpected error occurred: {str(e)}")
+
     
     return render(request, 'pages/booking_form.html', context)
+
+def booking_summary(request, booking_id):
+    """Review booking and add extra services before payment."""
+    from .models import Booking
+    if not request.user.is_authenticated:
+        return redirect('login')
+    
+    booking = get_object_or_404(Booking, pk=booking_id, devotee=request.user)
+    
+    # Only allow pending bookings
+    if booking.payment_status == 'SUCCESS':
+        return redirect('devotee_dashboard')
+        
+    context = {
+        'booking': booking,
+        'extra_services': booking.extra_services.all()
+    }
+    return render(request, 'pages/booking_summary.html', context)
+
+def cancel_unpaid_booking(request, booking_id):
+    """Allow devotees to cancel or edit an unpaid booking from the summary page."""
+    from .models import Booking
+    if not request.user.is_authenticated:
+        return redirect('login')
+        
+    booking = get_object_or_404(Booking, pk=booking_id, devotee=request.user)
+    
+    if booking.payment_status == 'SUCCESS':
+        messages.error(request, "This booking has already been paid for and cannot be cancelled here.")
+        return redirect('devotee_dashboard')
+        
+    action = request.GET.get('action', 'cancel')
+    
+    # Keep the DB clean by deleting the unpaid pending booking and all its cascade children
+    service_slug = booking.puja.slug if booking.puja else None
+    booking.delete()
+    
+    if action == 'edit':
+        messages.success(request, "Your previous selections have been cleared. You can adjust your booking now.")
+        if service_slug:
+            return redirect('book_service', service_slug=service_slug)
+        return redirect('services')
+    else:
+        messages.success(request, "Your pending booking has been cancelled.")
+        return redirect('services')
+
 @login_required
 def my_bookings(request):
     """List bookings for the logged-in devotee and handle status updates."""
@@ -1842,7 +1864,7 @@ def my_bookings(request):
         profile = request.user.devotee_profile
     except DevoteeProfile.DoesNotExist:
         if hasattr(request.user, 'priest_profile'):
-             bookings = Booking.objects.filter(priest=request.user.priest_profile).order_by('-booking_date', '-start_time')
+             bookings = Booking.objects.filter(assigned_purohit=request.user.priest_profile).order_by('-booking_date', '-start_time')
              return render(request, 'pages/priest_bookings.html', {'bookings': bookings})
         messages.error(request, "Devotee profile not found.")
         return redirect('home')
@@ -1897,7 +1919,7 @@ def my_bookings(request):
                         'Extra Priest Cancellation Confirmed',
                         f"Namaste {booking.devotee_name},\n\n"
                         f"Per your request, we have cancelled the additional priest ({cancelled_priest.fullname}) for your booking of '{booking.service}' on {booking.booking_date}.\n\n"
-                        f"Note: Your primary priest ({booking.priest.fullname}) remains assigned and the booking is still active.\n\n"
+                        f"Note: Your primary priest ({booking.assigned_purohit.fullname}) remains assigned and the booking is still active.\n\n"
                         f"Regards,\nKarya Siddhi Team",
                         settings.DEFAULT_FROM_EMAIL,
                         [request.user.email],
@@ -1919,13 +1941,13 @@ def my_bookings(request):
                     # 3. To Primary Priest
                     send_mail(
                         'Booking Update: Additional Priest Cancelled',
-                        f"Hello {booking.priest.fullname},\n\n"
+                        f"Hello {booking.assigned_purohit.fullname},\n\n"
                         f"This is an update for your booking of '{booking.service}' on {booking.booking_date}.\n\n"
                         f"The devotee has cancelled the additional priest ({cancelled_priest.fullname}). You are now the sole priest assigned to this service.\n\n"
                         f"The rest of the booking details remain unchanged.\n\n"
                         f"Regards,\nKarya Siddhi Team",
                         settings.DEFAULT_FROM_EMAIL,
-                        [booking.priest.user.email],
+                        [booking.assigned_purohit.user.email],
                         fail_silently=False,
                     )
 
@@ -1934,7 +1956,7 @@ def my_bookings(request):
                         f'Admin Alert: Partial Cancellation for Booking #{booking.id}',
                         f"A devotee has cancelled the additional priest for Booking #{booking.id}.\n"
                         f"Service: {booking.service}\n"
-                        f"Primary Priest: {booking.priest.fullname}\n"
+                        f"Primary Priest: {booking.assigned_purohit.fullname}\n"
                         f"Cancelled Additional Priest: {cancelled_priest.fullname}\n"
                         f"Date: {booking.booking_date}\n\n"
                         f"Regards,\nKarya Siddhi System",
@@ -2012,14 +2034,14 @@ def my_bookings(request):
                         f"  Service      : {booking.service}\n"
                         f"  Date         : {booking.booking_date}\n"
                         f"  Time         : {format_time_display(booking.start_time)} - {format_time_display(booking.end_time)}\n"
-                        f"  Primary Priest: {booking.priest.fullname}\n"
+                        f"  Primary Priest: {booking.assigned_purohit.fullname}\n"
                         + (f"  Extra Priests: {extra_names}\n" if extra_names else "") +
                         f"  Status       : Fully Cancelled\n"
                     )
 
                     # 1. To Devotee: Cancellation receipt
                     send_mail(
-                        'Booking Cancellation Confirmed – Karya Siddhi',
+                        'Booking Cancellation Confirmed â€“ Karya Siddhi',
                         f"Namaste {booking.devotee_name},\n\n"
                         f"Your booking for '{booking.service}' on {booking.booking_date} has been successfully cancelled.\n\n"
                         f"{booking_summary}\n"
@@ -2032,12 +2054,12 @@ def my_bookings(request):
                     # 2. To Primary Priest: Slot is freed
                     send_mail(
                         'Schedule Update: Booking Cancelled by Devotee',
-                        f"Hello {booking.priest.fullname},\n\n"
+                        f"Hello {booking.assigned_purohit.fullname},\n\n"
                         f"The devotee ({booking.devotee_name}) has cancelled the booking for '{booking.service}' on {booking.booking_date}.\n\n"
                         f"Your {booking.slot_type} slot for this date has been automatically freed and is now available for other devotees.\n\n"
                         f"Regards,\nKarya Siddhi Team",
                         settings.DEFAULT_FROM_EMAIL,
-                        [booking.priest.user.email],
+                        [booking.assigned_purohit.user.email],
                         fail_silently=True,
                     )
 
@@ -2077,7 +2099,7 @@ def my_bookings(request):
                 messages.error(request, "Invalid status update.")
             return redirect('my_bookings')
 
-    bookings = Booking.objects.filter(devotee=request.user).order_by('-booking_date', '-start_time')
+    bookings = Booking.objects.filter(devotee=request.user, payment_status='SUCCESS').order_by('-booking_date', '-start_time')
     return render(request, 'pages/my_bookings.html', {
         'profile': profile,
         'bookings': bookings,
@@ -2107,7 +2129,7 @@ def devotee_dashboard(request):
     complete_due_bookings(Booking.objects.filter(devotee=request.user))
 
     from django.db.models import Sum
-    all_bookings = Booking.objects.filter(devotee=request.user)
+    all_bookings = Booking.objects.filter(devotee=request.user, payment_status='SUCCESS')
     total_bookings = all_bookings.count()
     upcoming_count = all_bookings.filter(
         booking_date__gte=timezone.now().date()
@@ -2118,7 +2140,8 @@ def devotee_dashboard(request):
     )['total'] or 0
 
     upcoming_bookings = all_bookings.filter(
-        booking_date__gte=timezone.now().date()
+        booking_date__gte=timezone.now().date(),
+        parent_booking__isnull=True
     ).exclude(status__in=['cancelled', 'cancelled_by_purohit']).order_by('booking_date', 'start_time')[:5]
 
     # Recently completed for "Book Again" feature
@@ -2149,8 +2172,7 @@ def priest_bookings(request):
     
     complete_due_bookings(
         Booking.objects.filter(
-            Q(priest=profile) |
-            Q(additional_priest=profile) |
+            Q(assigned_purohit=profile) |
             Q(additional_priest_relationships__priest=profile)
         ).distinct()
     )
@@ -2173,24 +2195,28 @@ def priest_bookings(request):
 
     # Primary priest bookings
     primary_bookings = Booking.objects.filter(
-        Q(priest=profile) | Q(additional_priest=profile)
+        assigned_purohit=profile,
+        payment_status='SUCCESS'
     ).order_by('-booking_date', '-start_time')
 
     # Additional priest assignments (new system)
     additional_assignments = BookingAdditionalPriest.objects.filter(
-        priest=profile
-    ).select_related('booking', 'booking__priest').order_by('-booking__booking_date')
+        priest=profile,
+        booking__payment_status='SUCCESS'
+    ).select_related('booking', 'booking__assigned_purohit').order_by('-booking__booking_date')
 
     # Calculate pending count
     pending_primary = Booking.objects.filter(
-        (Q(priest=profile) | Q(additional_priest=profile)),
-        status='pending'
+        assigned_purohit=profile,
+        status='pending',
+        payment_status='SUCCESS'
     ).count()
     
     pending_additional = BookingAdditionalPriest.objects.filter(
         priest=profile, 
         status='pending',
-        booking__status__in=['pending', 'confirmed', 'pending_payment', 'payment_completed']
+        booking__payment_status='SUCCESS',
+        booking__status__in=['pending', 'confirmed', 'payment_completed']
     ).count()
     
     pending_count = pending_primary + pending_additional
@@ -2423,7 +2449,7 @@ def devotee_reset_password(request):
 
     return render(request, 'pages/devotee_reset_password.html', {'form': form})
 
-# ─── Admin Login ────────────────────────────────────────────────────────────
+# â”€â”€â”€ Admin Login â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 def admin_login_view(request):
     """Dedicated login page for superuser/admin access."""
     next_url = request.GET.get('next') or request.POST.get('next') or ''
@@ -2475,7 +2501,8 @@ def admin_bookings_manage(request):
     # Auto-complete any due bookings
     complete_due_bookings()
     
-    bookings = Booking.objects.all().order_by('-booking_date', '-start_time')
+    # Only show/count bookings with successful payment
+    bookings = Booking.objects.filter(parent_booking__isnull=True, payment_status='SUCCESS').prefetch_related('extra_services').order_by('-booking_date', '-start_time')
     
     if status_filter == 'needs_attention':
         # Show both types of cancellations that might need reassignment
@@ -2520,12 +2547,12 @@ def admin_reassign_booking(request, booking_id):
     excluded_ids = []
     
     # 1. Primary Priest
-    if booking.priest:
-        excluded_ids.append(booking.priest.pk)
+    if booking.assigned_purohit:
+        excluded_ids.append(booking.assigned_purohit.pk)
     
     # 1. Primary Priest
-    if booking.priest:
-        excluded_ids.append(booking.priest.pk)
+    if booking.assigned_purohit:
+        excluded_ids.append(booking.assigned_purohit.pk)
     
     # 2. All Through-model Additional Priests (Active ones)
     from .models import BookingAdditionalPriest
@@ -2550,7 +2577,7 @@ def admin_reassign_booking(request, booking_id):
         if avail:
             # Check for scheduling conflicts in existing bookings
             has_conflict = Booking.objects.filter(
-                Q(priest=priest) | Q(additional_priest_relationships__priest=priest),
+                Q(assigned_purohit=priest) | Q(additional_priest_relationships__priest=priest),
                 booking_date=booking.booking_date,
                 status__in=['pending', 'confirmed'],
                 start_time__lt=booking.end_time,
@@ -2567,7 +2594,7 @@ def admin_reassign_booking(request, booking_id):
             # Track old priest for availability restoration
             old_priest_obj = None
             if target_role == 'lead':
-                old_priest_obj = booking.priest
+                old_priest_obj = booking.assigned_purohit
             elif target_role == 'extra' and relation_id:
                 rel = BookingAdditionalPriest.objects.filter(pk=relation_id).first()
                 if rel: old_priest_obj = rel.priest
@@ -2576,7 +2603,7 @@ def admin_reassign_booking(request, booking_id):
             
             # Re-assign to the correct slot
             if target_role == 'lead':
-                booking.priest = new_priest
+                booking.assigned_purohit = new_priest
                 booking.lead_priest_cancelled = False
             elif target_role == 'extra' and relation_id:
                 # Through-model reassignment
@@ -2630,7 +2657,7 @@ def admin_reassign_booking(request, booking_id):
 
                 # 2. To New Priest
                 send_mail(
-                    f'New Assignment: {booking.service} — Booking #{booking.id}',
+                    f'New Assignment: {booking.service} â€” Booking #{booking.id}',
                     f"Hello {new_priest.fullname},\n\n"
                     f"You have been assigned as {role_label} for Booking #{booking.id}.\n\n"
                     f"Details:\n"
@@ -2647,8 +2674,8 @@ def admin_reassign_booking(request, booking_id):
                 active_partners = []
                 
                 # Check primary priest (if not the one we just assigned)
-                if booking.priest and booking.priest != new_priest and not (target_role == 'lead'):
-                    active_partners.append(booking.priest)
+                if booking.assigned_purohit and booking.assigned_purohit != new_priest and not (target_role == 'lead'):
+                    active_partners.append(booking.assigned_purohit)
                 
                 # Check all other additional priests (through-model)
                 for partner_priest in booking.get_active_additional_priests:
@@ -2658,7 +2685,7 @@ def admin_reassign_booking(request, booking_id):
                 # Send individual notification to each active partner
                 for partner in list(set(active_partners)): # Deduplicate just in case
                     send_mail(
-                        f'Update for Booking #{booking.id} — New Partner Assigned',
+                        f'Update for Booking #{booking.id} â€” New Partner Assigned',
                         f"Hello {partner.fullname},\n\n"
                         f"The slot for {role_label} in Booking #{booking.id} has been filled by {new_priest.fullname}.\n\n"
                         f"You will be working together for this Puja.\n\n"
@@ -2695,7 +2722,7 @@ def admin_reassign_booking(request, booking_id):
         'relation_id': relation_id,
         'role_label': role_label,
         'cancelled_rel': cancelled_rel,
-        'old_priest_obj': cancelled_rel.priest if cancelled_rel else (booking.priest if target_role == 'lead' else None)
+        'old_priest_obj': cancelled_rel.priest if cancelled_rel else (booking.assigned_purohit if target_role == 'lead' else None)
     }
     return render(request, 'pages/admin_reassign_booking.html', context)
 
@@ -2721,7 +2748,7 @@ def generate_booking_pdf(request, booking_id):
     is_devotee = (request.user == booking.devotee)
     # Check if priest profile exists and matches
     is_priest = False
-    if hasattr(request.user, 'priest_profile') and booking.priest == request.user.priest_profile:
+    if hasattr(request.user, 'priest_profile') and booking.assigned_purohit == request.user.priest_profile:
         is_priest = True
         
     if not (is_devotee or is_priest):
@@ -2782,14 +2809,14 @@ def feedback_form(request, token):
             
             # Prepare priest names
             extra_names = ', '.join(ap.priest.fullname for ap in booking.get_active_additional_priests())
-            priest_info = f"Lead Priest: {booking.priest.fullname}"
+            priest_info = f"Lead Priest: {booking.assigned_purohit.fullname}"
             if extra_names:
                 priest_info += f"\nAdditional Priest(s): {extra_names}"
 
             # 1. Devotee Confirmation
             try:
                 send_mail(
-                    'Feedback Received – Karya Siddhi',
+                    'Feedback Received â€“ Karya Siddhi',
                     f"Namaste {booking.devotee_name},\n\n"
                     "Thank you for sharing your feedback with us. It helps us maintain the highest standards for our spiritual services.\n\n"
                     f"Ritual: {service_title}\n"
@@ -2856,13 +2883,29 @@ def raise_enquiry(request):
                 messages.error(request, "Please select a valid enquiry category.")
                 return redirect('my_bookings')
 
-            # Create the enquiry
-            BookingEnquiry.objects.create(booking=booking, category=category, message=message)
-            booking.enquiry_raised = True
-            booking.save(update_fields=['enquiry_raised'])
+            # Create the enquiry (use update_or_create to prevent IntegrityError if flag is out of sync)
+            enquiry, created = BookingEnquiry.objects.update_or_create(
+                booking=booking,
+                defaults={'category': category, 'message': message}
+            )
+            
+            if not booking.enquiry_raised:
+                booking.enquiry_raised = True
+                booking.save(update_fields=['enquiry_raised'], skip_validation=True)
 
-            # --- Internal Notification for Admins ---
+            # --- Internal Notification for Devotee & Admins ---
             from .models import Notification
+            
+            # 1. To Devotee
+            title_for_notif = get_service_title(booking.service)
+            Notification.objects.create(
+                user=request.user,
+                title='Enquiry Submitted',
+                message=f"Your enquiry regarding booking #{booking.id} ({title_for_notif}) has been submitted successfully.",
+                notification_type='enquiry_new'
+            )
+
+            # 2. To Admins
             admin_users = User.objects.filter(is_superuser=True)
             for admin in admin_users:
                 Notification.objects.create(
@@ -2872,68 +2915,9 @@ def raise_enquiry(request):
                     notification_type='enquiry_new'
                 )
             
-            # --- Email Notifications ---
-            try:
-                service_title = get_service_title(booking.service)
-                admin_emails = list(User.objects.filter(is_superuser=True).exclude(email='').values_list('email', flat=True)) or [settings.DEFAULT_FROM_EMAIL]
-                
-                # Clerk/Priest details
-                priest_info = f"Lead Purohit: {booking.priest.fullname}"
-                extra_priests = booking.get_active_additional_priests()
-                if extra_priests:
-                    extra_names = ", ".join([p.fullname for p in extra_priests])
-                    priest_info += f"\nAdditional Purohit(s): {extra_names}"
-
-                # 1. Admin Email (Full Details)
-                admin_body = (
-                    f"A devotee has raised a new enquiry for a completed ritual.\n\n"
-                    f"--- Booking Details ---\n"
-                    f"Booking ID: #{booking.id}\n"
-                    f"Ritual: {service_title}\n"
-                    f"Date: {booking.booking_date}\n"
-                    f"Time Slot: {booking.start_time.strftime('%I:%M %p')} - {booking.end_time.strftime('%I:%M %p')}\n\n"
-                    f"--- Devotee Details ---\n"
-                    f"Name: {booking.devotee_name}\n"
-                    f"Phone: {booking.devotee_phone}\n"
-                    f"Email: {booking.devotee.email}\n"
-                    f"Gothram: {booking.gothram or 'N/A'}\n\n"
-                    f"--- Assigned Purohits ---\n"
-                    f"{priest_info}\n\n"
-                    f"--- Enquiry Details ---\n"
-                    f"Category: {category.name}\n"
-                    f"Message: \"{message}\"\n\n"
-                    f"Please review this request in the admin dashboard and follow up with the devotee."
-                )
-
-                send_mail(
-                    f'[ADMIN] New Ritual Enquiry: {booking.devotee_name} (ID #{booking.id})',
-                    admin_body,
-                    settings.DEFAULT_FROM_EMAIL,
-                    admin_emails,
-                    fail_silently=True
-                )
-
-                # 2. Devotee Confirmation Email
-                devotee_body = (
-                    f"Namaste {booking.devotee_name},\n\n"
-                    f"We have received your enquiry regarding the ritual '{service_title}' (Booking ID #{booking.id}) performed on {booking.booking_date}.\n\n"
-                    f"Our administrative team is reviewing your message:\n"
-                    f"\"{message}\"\n\n"
-                    f"We will get back to you within 24-48 hours.\n\n"
-                    f"Regards,\n"
-                    f"Karya Siddhi Administrative Team"
-                )
-                
-                send_mail(
-                    f'Enquiry Received: {service_title} (ID #{booking.id})',
-                    devotee_body,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [booking.devotee.email],
-                    fail_silently=True
-                )
-
-            except Exception as e:
-                log_debug(f"Failed to send enquiry emails for Booking #{booking.id}: {e}")
+            # --- Email Notifications (Centralized) ---
+            from .utils.email_notifications import send_enquiry_emails
+            send_enquiry_emails(booking, category.name, message)
 
             messages.success(request, "Your enquiry has been submitted. Our team will contact you soon.")
         else:
@@ -2950,12 +2934,16 @@ def get_notifications(request):
     return render(request, 'includes/notifications_list.html', {'notifications': notifications})
 
 @login_required
-@api_view(['POST'])
 def mark_all_notifications_read(request):
     """Mark all unread notifications for the user as read."""
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+        
     from .models import Notification
     Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
-    # Return empty partial if using HTMX to update the bell area or just success
+    
+    # Return component partial if using HTMX to update the bell area
     if request.headers.get('HX-Request'):
-        return render(request, 'includes/notification_bell_area.html')
+        return render(request, 'includes/notifications_component.html')
+
     return JsonResponse({'status': 'success'})

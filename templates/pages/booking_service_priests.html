@@ -244,7 +244,7 @@
                             </div>
                         </div>
 
-                        <a href="{% url 'book_priest' priest.id %}?service={{ service_slug }}&devotee_name={{ devotee_data.name }}&gothram={{ devotee_data.gothram }}&nakshatram={{ devotee_data.nakshatram }}&date={{ devotee_data.date }}&slot={{ devotee_data.slot }}"
+                        <a href="{% url 'book_priest' priest.id %}?service={{ service_slug }}&devotee_name={{ devotee_data.name }}&gothram={{ devotee_data.gothram }}&nakshatram={{ devotee_data.nakshatram }}&date={{ devotee_data.date }}&slot={{ devotee_data.slot }}{% if devotee_data.parent_booking_id %}&parent_booking_id={{ devotee_data.parent_booking_id }}{% endif %}"
                             class="btn-select-priest">
                             Select & Continue <i class="fas fa-arrow-right ml-2"></i>
                         </a>

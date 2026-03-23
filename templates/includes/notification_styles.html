@@ -1,0 +1,190 @@
+<style>
+    /* Notification Bell & Dropdown Styles */
+    .notifications-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+
+    .circle-btn.bell-btn {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        background: #fff;
+        color: var(--maroon);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .circle-btn.bell-btn:hover {
+        background: #fdfaf0;
+        border-color: var(--gold);
+        transform: translateY(-2px);
+    }
+
+    .notification-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #840606;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: bold;
+        padding: 2px 6px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        z-index: 10;
+    }
+
+    .notifications-dropdown {
+        position: absolute;
+        top: calc(100% + 15px);
+        right: 0;
+        background: #fff;
+        min-width: 320px;
+        border-radius: 12px;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        border: 2px solid #D4AF37;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-15px);
+        transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+        z-index: 1200;
+        overflow: hidden;
+    }
+
+    .notifications-dropdown.show {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    .notifications-header {
+        padding: 12px 18px;
+        background: #840606;
+        color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: 'Cinzel', serif;
+        font-size: 0.85rem;
+    }
+
+    .mark-all-btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: #fff;
+        font-size: 0.7rem;
+        padding: 4px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+
+    .mark-all-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+
+    .notifications-list {
+        max-height: 350px;
+        overflow-y: auto;
+    }
+
+    .notification-item {
+        padding: 12px 18px;
+        display: flex;
+        gap: 12px;
+        border-bottom: 1px solid #f0f0f0;
+        transition: background 0.3s;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .notification-item.unread {
+        background: #fff9eb;
+    }
+
+    .notification-item:hover {
+        background: #fdf5e6;
+    }
+
+    .notification-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    .notification-icon.booking_new { background: #e3f2fd; color: #1e88e5; }
+    .notification-icon.booking_confirmed { background: #e8f5e9; color: #43a047; }
+    .notification-icon.booking_cancelled { background: #ffebee; color: #e53935; }
+    .notification-icon.enquiry_new { background: #fff3e0; color: #fb8c00; }
+    .notification-icon.system_alert { background: #f3e5f5; color: #8e24aa; }
+
+    .notification-content {
+        flex-grow: 1;
+    }
+
+    .notification-title {
+        font-family: 'Cinzel', serif;
+        font-size: 0.8rem;
+        font-weight: bold;
+        color: #840606;
+        margin-bottom: 2px;
+    }
+
+    .notification-message {
+        font-family: 'Inter', sans-serif !important;
+        font-size: 0.75rem;
+        color: #555;
+        line-height: 1.4;
+    }
+
+    .notification-time {
+        font-size: 0.65rem;
+        color: #999;
+        margin-top: 4px;
+    }
+
+    .no-notifications {
+        padding: 30px 20px;
+        text-align: center;
+        color: #999;
+    }
+
+    .no-notifications i {
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+        opacity: 0.3;
+    }
+
+    .notifications-footer {
+        padding: 10px;
+        text-align: center;
+        background: #f9f9f9;
+        border-top: 1px solid #eee;
+    }
+
+    .notifications-footer a {
+        font-size: 0.75rem;
+        color: var(--maroon);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .notifications-loading {
+        padding: 20px;
+        text-align: center;
+        font-size: 0.8rem;
+        color: #888;
+    }
+</style>

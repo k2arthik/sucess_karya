@@ -1,5 +1,7 @@
 {% load static %}
 {% load auth_extras %}
+{% load notification_extras %}
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -315,7 +317,55 @@
             background: #e3f2fd;
             color: #1e88e5;
         }
+
+        /* Profile Dropdown Styles */
+        .user-profile-wrapper {
+            position: relative;
+        }
+
+        .profile-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            width: 200px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-top: 10px;
+            padding: 10px 0;
+            display: none;
+            z-index: 1000;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+        }
+
+        .profile-dropdown-menu.show {
+            display: block;
+        }
+
+        .dropdown-item-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: #444;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .dropdown-item-link:hover {
+            background: #f8f9fa;
+            color: var(--maroon);
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: #f0f0f0;
+            margin: 8px 0;
+        }
     </style>
+    {% include 'includes/notification_styles.html' %}
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -364,6 +414,12 @@
                     <i class="fas fa-search"></i> SEO Config
                 </a>
             </li>
+            <li class="menu-item" style="border-top: 1px solid rgba(212, 175, 55, 0.2); margin-top: 10px; padding-top: 10px;">
+                <a href="{% url 'admin_settings_list' %}" 
+                   class="menu-link {% if 'admin-portal/settings' in request.path %}active{% endif %}">
+                    <i class="fas fa-cog"></i> Project Settings
+                </a>
+            </li>
         </ul>
 
         <div class="sidebar-footer">
@@ -384,25 +440,109 @@
                 <h1>{% block page_title %}Overview{% endblock %}</h1>
             </div>
             <div class="header-right">
-                <!-- Simple Bell Placeholder (System has one in navbar, but dashboard is separate) -->
-                <div class="header-notifications">
-                    <i class="fas fa-bell" style="color: #888"></i>
-                </div>
-                <div class="user-profile">
-                    <div class="user-avatar">
-                        {{ user.username|first|upper }}
+                <!-- Functional Notification Bell -->
+                    {% include 'includes/notifications_component.html' %}
+
+                
+                <script>
+                    // Improved dropdown logic with direct listeners
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const notifBtn = document.getElementById('notificationToggleBtn');
+                        const profileBtn = document.getElementById('profileToggleBtn');
+                        const notifDropdown = document.getElementById('notificationsDropdown');
+                        const profileDropdown = document.getElementById('userProfileDropdown');
+
+                        if (notifBtn && notifDropdown) {
+                            notifBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                if (profileDropdown) profileDropdown.classList.remove('show');
+                                notifDropdown.classList.toggle('show');
+                            });
+                        }
+
+                        if (profileBtn && profileDropdown) {
+                            profileBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                if (notifDropdown) notifDropdown.classList.remove('show');
+                                profileDropdown.classList.toggle('show');
+                            });
+                        }
+
+                        // Close dropdowns when clicking outside
+                        document.addEventListener('click', function(e) {
+                            if (notifDropdown && !notifBtn?.contains(e.target)) notifDropdown.classList.remove('show');
+                            if (profileDropdown && !profileBtn?.contains(e.target)) profileDropdown.classList.remove('show');
+                        });
+                    });
+                </script>
+                <div class="user-profile-wrapper" id="userProfileWrapper">
+                    <div class="user-profile" id="profileToggleBtn">
+                        <div class="user-avatar">
+                            {{ user.username|first|upper }}
+                        </div>
+                        <span class="notranslate" style="font-weight: 500; font-size: 0.9rem;">{{ user.username|title }}</span>
+                        <i class="fas fa-chevron-down" style="font-size: 0.7rem; color: #888; margin-left: 5px;"></i>
                     </div>
-                    <span style="font-weight: 500; font-size: 0.9rem;">{{ user.username|title }}</span>
+                    
+                    <div class="profile-dropdown-menu" id="userProfileDropdown">
+                        <div style="padding: 15px 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 5px;">
+                            <span style="display: block; font-weight: 600; color: var(--maroon); font-size: 0.85rem;">{{ user.username|title }}</span>
+                            <small style="color: #888; font-size: 0.75rem;">Administrator</small>
+                        </div>
+                        <a href="{% url 'home' %}" class="dropdown-item-link">
+                            <i class="fas fa-home"></i> View Site
+                        </a>
+                        <a href="{% url 'admin_settings_list' %}" class="dropdown-item-link">
+                            <i class="fas fa-cog"></i> Settings
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{% url 'logout' %}" class="dropdown-item-link" style="color: #dc3545;">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
                 </div>
             </div>
         </header>
 
         <section class="dashboard-content">
+            {% if messages %}
+            <div class="messages-container" style="margin-bottom: 2rem;">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert"
+                    style="border-radius: 8px; border: none; border-left: 5px solid; padding: 1rem 1.5rem; margin-bottom: 1rem; position: relative; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} mr-2"></i>
+                    {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close" 
+                        style="position: absolute; right: 1rem; top: 1rem; background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #888;">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <style>
+                        .alert-success { border-left-color: #28a745 !important; color: #155724; background-color: #f8fff9 !important; }
+                        .alert-error, .alert-danger { border-left-color: #dc3545 !important; color: #721c24; background-color: #fff8f8 !important; }
+                        .alert-warning { border-left-color: #ffc107 !important; color: #856404; background-color: #fffcf0 !important; }
+                        .alert-info { border-left-color: #17a2b8 !important; color: #0c5460; background-color: #f8fdff !important; }
+                    </style>
+                </div>
+                {% endfor %}
+            </div>
+            <script>
+                // Auto-dismiss logic for dashboard alerts
+                document.querySelectorAll('.alert .close').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const alert = this.closest('.alert');
+                        alert.style.opacity = '0';
+                        setTimeout(() => alert.remove(), 500);
+                    });
+                });
+            </script>
+            {% endif %}
+
             {% block dash_content %}
             {% endblock %}
         </section>
     </div>
 
+    {% block extra_body %}{% endblock %}
     {% block extra_scripts %}{% endblock %}
 </body>
 

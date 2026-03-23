@@ -1,0 +1,78 @@
+{% extends 'dashboard/base_dash.html' %}
+{% load static %}
+
+{% block dash_title %}Project Settings{% endblock %}
+{% block page_title %}Global Project Settings{% endblock %}
+
+{% block dash_content %}
+<div class="card">
+    <div class="card-header">
+        <h3>System Configuration</h3>
+        <div class="header-actions">
+            <span class="badge badge-info"><i class="fas fa-info-circle"></i> Update these to tune the platform</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Key / Name</th>
+                        <th>Current Value</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for setting in settings %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600; color: var(--maroon);">{{ setting.key }}</div>
+                        </td>
+                        <td>
+                            <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-weight: bold; color: #333;">
+                                {{ setting.value }}
+                            </code>
+                        </td>
+                        <td>
+                            <small>{{ setting.description }}</small>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'admin_setting_edit' setting.key %}" class="btn-edit" title="Edit Value">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 40px;">
+                            No settings found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .btn-edit {
+        background: var(--gold-light);
+        color: var(--maroon);
+        padding: 6px 12px;
+        border-radius: 4px;
+        text-decoration: none;
+        font-size: 0.8rem;
+        font-weight: 600;
+        transition: all 0.2s;
+        border: 1px solid var(--gold);
+    }
+    .btn-edit:hover {
+        background: var(--gold);
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock %}

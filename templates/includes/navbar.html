@@ -116,7 +116,7 @@
                                                         {{ user.priest_profile.fullname|slice:":1" }}
                                                 </div>
                                                 {% endif %}
-                                                <span class="nav-profile-name">{{ user.priest_profile.fullname }}</span>
+                                                <span class="nav-profile-name notranslate">{{ user.priest_profile.fullname }}</span>
                                                 <i class="fas fa-chevron-down profile-chevron"></i>
                                         </button>
 
@@ -144,13 +144,10 @@
                                 <div class="devotee-profile-wrapper auth-profile-wrapper">
                                         <button class="profile-btn" id="devoteeDropdownBtn">
                                                 <div class="nav-profile-placeholder">
-
-                                                        <span class="nav-profile-name">
-                                                                {{ user.devotee_profile.fullname|slice:":1" }}
-
-
-                                                        </span>
-                                                        <i class="fas fa-chevron-down profile-chevron"></i>
+                                                        {{ user.devotee_profile.fullname|slice:":1" }}
+                                                </div>
+                                                <span class="nav-profile-name notranslate">{{ user.devotee_profile.fullname }}</span>
+                                                <i class="fas fa-chevron-down profile-chevron"></i>
                                         </button>
 
                                         <div class="profile-dropdown" id="devoteeDropdown">
@@ -176,29 +173,7 @@
 
                                 {% if user.is_authenticated %}
                                 <!-- Notification Bell -->
-                                <div class="notifications-wrapper" id="notifications-wrapper">
-                                        <button class="circle-btn bell-btn bell-hover" id="notificationToggleBtn"
-                                                hx-get="{% url 'get_notifications' %}" hx-target="#notifications-list"
-                                                hx-trigger="click">
-                                                <i class="fas fa-bell"></i>
-                                                <span class="notification-badge" id="notification-count"
-                                                        style="display: none;">0</span>
-                                        </button>
-                                        <div class="notifications-dropdown" id="notificationsDropdown">
-                                                <div class="notifications-header">
-                                                        <span>Notifications</span>
-                                                        <button hx-post="{% url 'mark_all_notifications_read' %}"
-                                                                hx-target="#notifications-wrapper" hx-swap="outerHTML"
-                                                                class="mark-all-btn">Mark all read</button>
-                                                </div>
-                                                <div class="notifications-list" id="notifications-list">
-                                                        <div class="notifications-loading">Loading...</div>
-                                                </div>
-                                                <div class="notifications-footer">
-                                                        <a href="#">View all notifications</a>
-                                                </div>
-                                        </div>
-                                </div>
+                                {% include 'includes/notifications_component.html' %}
                                 {% endif %}
 
                                 <!-- Language Switch Container (Preventing Translation) -->
@@ -720,7 +695,23 @@
                 transform: translateX(100%);
         }
 
+        .notification-badge {
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: #840606;
+                color: #fff;
+                font-size: 0.7rem;
+                font-weight: bold;
+                padding: 2px 6px;
+                border-radius: 50%;
+                border: 2px solid #fff;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+                z-index: 10;
+        }
+
         @media (max-width: 480px) {
+
                 .lang-switch {
                         min-width: 90px;
                 }
@@ -1214,147 +1205,9 @@
                 }
         }
 
-        .notifications-dropdown {
-                position: absolute;
-                top: calc(100% + 15px);
-                right: 0;
-                background: #fff;
-                min-width: 320px;
-                border-radius: 12px;
-                box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
-                border: 2px solid #D4AF37;
-                opacity: 0;
-                visibility: hidden;
-                transform: translateY(-15px);
-                transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
-                z-index: 1200;
-                overflow: hidden;
-        }
-
-        .notifications-dropdown.show {
-                opacity: 1;
-                visibility: visible;
-                transform: translateY(0);
-        }
-
-        .notifications-header {
-                padding: 15px 20px;
-                background: #840606;
-                color: #fff;
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                font-family: 'Cinzel', serif;
-                font-size: 0.9rem;
-        }
-
-        .mark-all-btn {
-                background: rgba(255, 255, 255, 0.2);
-                border: none;
-                color: #fff;
-                font-size: 0.75rem;
-                padding: 4px 10px;
-                border-radius: 4px;
-                cursor: pointer;
-                transition: background 0.3s;
-        }
-
-        .mark-all-btn:hover {
-                background: rgba(255, 255, 255, 0.3);
-        }
-
-        .notifications-list {
-                max-height: 400px;
-                overflow-y: auto;
-        }
-
-        .notification-item {
-                padding: 15px 20px;
-                display: flex;
-                gap: 15px;
-                border-bottom: 1px solid #f0f0f0;
-                transition: background 0.3s;
-                cursor: pointer;
-                text-decoration: none;
-        }
-
-        .notification-item.unread {
-                background: #fff9eb;
-        }
-
-        .notification-item:hover {
-                background: #fdf5e6;
-        }
-
-        .notification-icon {
-                width: 40px;
-                height: 40px;
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                flex-shrink: 0;
-                font-size: 1.1rem;
-        }
-
-        .notification-icon.booking_new {
-                background: #e3f2fd;
-                color: #1e88e5;
-        }
-
-        .notification-icon.booking_confirmed {
-                background: #e8f5e9;
-                color: #43a047;
-        }
-
-        .notification-icon.booking_cancelled {
-                background: #ffebee;
-                color: #e53935;
-        }
-
-        .notification-icon.enquiry_new {
-                background: #fff3e0;
-                color: #fb8c00;
-        }
-
-        .notification-icon.system_alert {
-                background: #f3e5f5;
-                color: #8e24aa;
-        }
-
-        .notification-title {
-                font-family: 'Cinzel', serif;
-                font-size: 0.85rem;
-                font-weight: bold;
-                color: #840606;
-                margin-bottom: 3px;
-        }
-
-        .notification-message {
-                font-family: 'Inter', sans-serif !important;
-                font-size: 0.8rem;
-                color: #555;
-                line-height: 1.4;
-        }
-
-        .notification-time {
-                font-size: 0.7rem;
-                color: #999;
-                margin-top: 5px;
-        }
-
-        .no-notifications {
-                padding: 40px 20px;
-                text-align: center;
-                color: #999;
-        }
-
-        .no-notifications i {
-                font-size: 2rem;
-                margin-bottom: 10px;
-                opacity: 0.3;
-        }
+        {% include 'includes/notification_styles.html' %}
 </style>
+
 
 
 
@@ -1382,6 +1235,28 @@
                                 }
                         });
                 }
+
+                // --- Notification Dropdown Logic (Event Delegation for HTMX support) ---
+                document.addEventListener('click', function (e) {
+                        const toggleBtn = e.target.closest('#notificationToggleBtn');
+                        const dropdown = document.getElementById('notificationsDropdown');
+                        const profileDropdown = document.getElementById('profileDropdown') || document.getElementById('devoteeDropdown');
+
+                        if (toggleBtn) {
+                                e.stopPropagation();
+                                if (dropdown) {
+                                        dropdown.classList.toggle('show');
+                                        // Close profile dropdown if open
+                                        if (profileDropdown) profileDropdown.classList.remove('show');
+                                }
+                        } else if (dropdown && dropdown.classList.contains('show')) {
+                                // Close if clicking outside the dropdown
+                                if (!dropdown.contains(e.target)) {
+                                        dropdown.classList.remove('show');
+                                }
+                        }
+                });
+
 
                 // --- Language Switch Logic ---
                 window.setLang = function (lang) {

@@ -1,0 +1,106 @@
+{% extends 'dashboard/base_dash.html' %}
+{% load static %}
+
+{% block dash_title %}Edit Setting: {{ instance.key }}{% endblock %}
+{% block page_title %}Edit Global Setting{% endblock %}
+
+{% block dash_content %}
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header">
+        <h3>Modify Configuration</h3>
+        <a href="{% url 'admin_settings_list' %}" class="btn-back">
+            <i class="fas fa-arrow-left"></i> Back to Settings
+        </a>
+    </div>
+    <div class="card-body">
+        <form method="post" class="sacred-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label>Setting Key (Read-only)</label>
+                {{ form.key }}
+                <small class="help-text">System key used in backend code.</small>
+            </div>
+            
+            <div class="form-group">
+                <label>Description</label>
+                {{ form.description }}
+                <small class="help-text">Purpose of this setting.</small>
+            </div>
+            
+            <div class="form-group">
+                <label>Value</label>
+                {{ form.value }}
+                <span class="badge badge-warning" style="margin-top: 5px;">
+                    <i class="fas fa-exclamation-triangle"></i> Changing this affects the whole site immediately.
+                </span>
+            </div>
+            
+            <div class="form-actions" style="margin-top: 30px;">
+                <button type="submit" class="btn-save-gold">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .btn-back {
+        color: var(--maroon);
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    .btn-back:hover { color: var(--gold); }
+
+    .sacred-form .form-group {
+        margin-bottom: 20px;
+    }
+    .sacred-form label {
+        display: block;
+        font-family: 'Cinzel', serif;
+        font-size: 0.8rem;
+        color: var(--maroon);
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.95rem;
+    }
+    .form-control:focus {
+        border-color: var(--gold);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+    }
+    .help-text {
+        color: #888;
+        font-size: 0.8rem;
+        display: block;
+        margin-top: 4px;
+    }
+    .btn-save-gold {
+        background: var(--maroon);
+        color: #fff;
+        border: 2px solid var(--gold);
+        padding: 12px 25px;
+        border-radius: 8px;
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+        width: 100%;
+    }
+    .btn-save-gold:hover {
+        background: var(--gold);
+        color: var(--maroon);
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

@@ -135,19 +135,6 @@
         <div class="ritual-header">
             <h1>Spiritual Feedback</h1>
             <p>Your experience with <strong>{{ booking.service|get_service_name }}</strong></p>
-            <div
-                style="margin: 15px 0; padding: 10px; background: var(--soft-gold); border-radius: 12px; border: 1px solid var(--accent-gold);">
-                <p style="margin-bottom: 5px; color: var(--primary-maroon); font-weight: bold;">Assigned Purohits:</p>
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
-                    <span class="badge badge-pill"
-                        style="background: var(--primary-maroon); color: white; padding: 8px 15px;">
-                        <i class="fas fa-user-check mr-1"></i> {{ booking.priest.fullname }} (Lead)
-                    </span>
-                    {% for ap in booking.get_active_additional_priests %}
-                    <span class="badge badge-pill" style="background: #a00000; color: white; padding: 8px 15px;">
-                        <i class="fas fa-user mr-1"></i> {{ ap.priest.fullname }}
-                    </span>
-                    {% endfor %}
                 </div>
             </div>
             <small class="text-muted">Booking Reference: #{{ booking.id }} | Date: {{ booking.booking_date }}</small>

@@ -1,0 +1,17 @@
+{% load static %}
+{% load auth_extras %}
+<div class="notifications-dropdown" id="notificationsDropdown">
+    <div class="notifications-header">
+        <span>Notifications</span>
+        <button hx-post="{% url 'mark_all_notifications_read' %}"
+                hx-target="#notifications-wrapper" hx-swap="outerHTML"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                class="mark-all-btn">Mark all read</button>
+    </div>
+    <div class="notifications-list" id="notifications-list">
+        <div class="notifications-loading">Loading...</div>
+    </div>
+    <div class="notifications-footer">
+        <a href="#">View all notifications</a>
+    </div>
+</div>

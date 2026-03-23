@@ -561,7 +561,7 @@
                                     <i class="far fa-clock" style="color: var(--gold)"></i> {{ booking.start_time|time:"h:i A" }} - {{ booking.end_time|time:"h:i A" }}
                                 </div>
                                 <div class="booking-meta">
-                                    <i class="fas fa-user-tie" style="color: var(--gold)"></i> Purohit: {{ booking.priest.fullname }}
+                                    <i class="fas fa-user-tie" style="color: var(--gold)"></i> Purohit: {{ booking.assigned_purohit.fullname }}
                                 </div>
                                 <div class="booking-meta">
                                     <i class="fas fa-map-marker-alt" style="color: var(--gold)"></i> {{ booking.devotee_address|truncatechars:100 }}
@@ -586,7 +586,7 @@
 
                                     {% if booking.can_raise_enquiry %}
                                     <button type="button" class="btn-aura" style="border-color: #3498db; color: #3498db;"
-                                        onclick="openEnquiryModal('{{ booking.id }}', '{{ booking.service|get_service_name }}', '{{ booking.priest.fullname }}')">
+                                        onclick="openEnquiryModal('{{ booking.id }}', '{{ booking.service|get_service_name }}', '{{ booking.assigned_purohit.fullname }}')">
                                         <i class="fas fa-question-circle"></i> Raise an Enquiry
                                     </button>
                                     {% elif booking.enquiry_raised %}
@@ -647,7 +647,9 @@
         </main>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_body %}
 <!-- Raise Enquiry Modal -->
 <div id="enquiryModal" class="modal"
     style="display: none; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000;">
@@ -657,13 +659,13 @@
             style="position: absolute; right: 25px; top: 20px; font-size: 28px; cursor: pointer; color: #888;">&times;</span>
 
         <h3
-            style="font-family: 'Cinzel', serif; color: var(--primary-maroon); margin-bottom: 25px; display: flex; align-items: center; gap: 12px;">
+            style="font-family: 'Cinzel', serif; color: var(--maroon); margin-bottom: 25px; display: flex; align-items: center; gap: 12px;">
             <i class="fas fa-om"></i> Raise an Enquiry
         </h3>
 
         <div
-            style="background: var(--bg-cream); padding: 15px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid var(--accent-gold);">
-            <p id="enquiryRitualName" style="color: var(--primary-maroon); font-weight: 700; margin-bottom: 5px;"></p>
+            style="background: #fcfaf5; padding: 15px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid var(--gold);">
+            <p id="enquiryRitualName" style="color: var(--maroon); font-weight: 700; margin-bottom: 5px;"></p>
             <p id="enquiryPriestNames" style="color: #666; font-size: 0.85rem; margin: 0;"></p>
         </div>
 
@@ -671,7 +673,7 @@
             {% csrf_token %}
             <input type="hidden" name="booking_id" id="enquiryBookingId">
             <div style="margin-bottom: 25px;">
-                <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-dark);">Enquiry
+                <label style="display: block; margin-bottom: 10px; font-weight: 600; color: #2c1810;">Enquiry
                     type:</label>
                 <select name="category"
                     style="width: 100%; padding: 12px 15px; border: 2px solid #eee; border-radius: 12px; font-family: 'Inter', sans-serif; margin-bottom: 18px;"
@@ -681,17 +683,17 @@
                     <option value="{{ cat.id }}">{{ cat.name }}</option>
                     {% endfor %}
                 </select>
-                <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-dark);">Describe
+                <label style="display: block; margin-bottom: 10px; font-weight: 600; color: #2c1810;">Describe
                     your query or concern:</label>
                 <textarea name="message"
                     style="width: 100%; padding: 15px; border: 2px solid #eee; border-radius: 12px; height: 120px; font-family: 'Inter', sans-serif; transition: border-color 0.3s;"
                     placeholder="Type your message here..." required></textarea>
             </div>
             <div style="display: flex; gap: 15px;">
-                <button type="button" onclick="closeEnquiryModal()" class="btn-aura btn-aura-outline"
-                    style="flex: 1;">Cancel</button>
-                <button type="submit" class="btn-aura"
-                    style="flex: 2; background: var(--primary-maroon); color: white; border-color: var(--primary-maroon);">Submit
+                <button type="button" onclick="closeEnquiryModal()" 
+                    style="flex: 1; padding: 12px; border-radius: 12px; border: 1.5px solid var(--gold); background: transparent; color: var(--maroon); font-weight: 700; cursor: pointer;">Cancel</button>
+                <button type="submit"
+                    style="flex: 2; padding: 12px; border-radius: 12px; background: var(--maroon); color: white; border: none; font-weight: 700; cursor: pointer;">Submit
                     Enquiry</button>
             </div>
         </form>
@@ -767,5 +769,4 @@
     });
 
 </script>
-
 {% endblock %}

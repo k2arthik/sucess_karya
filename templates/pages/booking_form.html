@@ -407,6 +407,7 @@
 
             <form method="POST" id="bookingForm">
                 {% csrf_token %}
+                <input type="hidden" name="parent_booking_id" value="{{ prefill_data.parent_booking_id }}">
                 <div class="wizard-body">
                     <!-- STEP 1: Sacred Timing -->
                     <div class="wizard-step active animate__animated animate__fadeIn" id="step1">
@@ -434,33 +435,13 @@
                             <input type="hidden" name="end_time" id="selectedEndTime" required>
                         </div>
 
-                        <!-- Extra Priests Section (multi-select) -->
-                        <div id="extraPriestZone" style="display:none;" class="animate__animated animate__fadeInUp">
-                            <label class="pro-label">
-                                Additional Spiritual Support
-                                <span class="badge badge-pill badge-warning ml-2" id="requiredBadge"
-                                    style="display:none;">
-                                    Requires at least {{ required_purohits }} Total
-                                </span>
-                            </label>
-                            <div
-                                style="background: #fffaf0; border: 2px dashed var(--accent-gold); border-radius: 20px; padding: 16px 20px;">
-                                <!-- Selected priests list -->
-                                <div id="selectedPriestsList" style="margin-bottom:10px;"></div>
-                                <!-- Add button -->
-                                <button type="button" class="btn btn-sm btn-prev" id="callPriestModal"
-                                    style="padding: 8px 20px; font-family: 'Inter'; border-radius: 10px;">
-                                    <i class="fas fa-plus-circle mr-1"></i> Add Additional Purohit
-                                </button>
-                                <div style="margin-top:8px;">
-                                    <small class="text-muted" id="requirementText">
-                                        This puja requires at least {{ required_purohits }} purohits.
-                                        Please select at least {{ required_purohits|add:"-1" }} more.
-                                    </small>
-                                </div>
-                            </div>
-                            <!-- Hidden inputs are injected by JS -->
-                            <div id="extraPriestInputs"></div>
+                        <!-- Information about required Purohits -->
+                        <div class="mt-4 p-3 rounded-lg" style="background: #fff9f0; border: 1px solid var(--accent-gold);">
+                            <p class="mb-0 small text-muted">
+                                <i class="fas fa-info-circle mr-1" style="color:var(--accent-gold)"></i>
+                                This Puja requires <strong>{{ service.required_purohits|default:1 }} Purohits</strong>. 
+                                The assigned primary Purohit, <strong>{{ priest.fullname }}</strong>, will be responsible for arranging the additional required Purohits.
+                            </p>
                         </div>
                     </div>
 
@@ -497,7 +478,7 @@
                         </div>
 
                         <div class="form-group mb-4">
-                            <label class="pro-label">Service Address (Hyderabad Only)</label>
+                            <label class="pro-label">Service Address</label>
                             <textarea name="address" class="pro-input" rows="2" required
                                 placeholder="Address for sacred ritual..."
                                 oninput="updateLiveSummary()">{{ prefill_data.address }}</textarea>
@@ -597,11 +578,18 @@
                 style="display:none; border-top: 1px solid rgba(212,175,55,0.2); padding-top: 20px; margin-top: 20px;">
                 <div class="summary-icon" style="background:var(--accent-gold); color:white;"><i
                         class="fas fa-rupee-sign"></i></div>
-                <div class="summary-info">
-                    <div class="label">Dakshina (Agreed)</div>
-                    <div class="value" id="amountSummaryDisplay"
-                        style="font-size:1.4rem; color:var(--dark-maroon); font-family:Cinzel,serif; font-weight:700;">
-                        --</div>
+                </div>
+            </div>
+
+            <!-- Checkout Timer -->
+            <div id="checkoutTimerBox" style="margin-top:20px; text-align:center; display:none;" class="animate__animated animate__pulse animate__infinite">
+                <div class="p-3 rounded-xl" style="background: rgba(212,175,55,0.1); border: 1px dashed var(--accent-gold);">
+                    <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1px; color:var(--primary-maroon); font-weight:700;">
+                        Slot reserved for
+                    </div>
+                    <div id="countdownTimer" style="font-family:'Cinzel',serif; font-size:1.4rem; color:var(--primary-maroon); font-weight:700;">
+                        15:00
+                    </div>
                 </div>
             </div>
 
@@ -631,27 +619,7 @@
     </div>
 </div>
 
-<!-- Extra Priest Selection Modal -->
-<div id="priestModalOverlay" class="modal-overlay">
-    <div class="modal-content-box">
-        <div class="p-4 d-flex justify-content-between align-items-center"
-            style="background:var(--primary-maroon); color:white;">
-            <h4 class="mb-0" style="font-family:'Cinzel'">Select Purohit</h4>
-            <i class="fas fa-times cursor-pointer" onclick="closePriestModal()"></i>
-        </div>
-        <div class="p-4">
-            <div id="modalLoading" class="text-center py-5">
-                <i class="fas fa-spinner fa-spin fa-2x text-warning"></i>
-                <p class="mt-3 text-muted">Checking purohit availability...</p>
-            </div>
-            <div id="noPriestsMatch" class="text-center py-5" style="display:none;">
-
-                <p>No other purohits available for this slot.</p>
-            </div>
-            <div id="priestGridList" style="max-height: 450px; overflow-y: auto;"></div>
-        </div>
-    </div>
-</div>
+<!-- Extra Priest Selection Modal Removed -->
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -715,11 +683,6 @@
                     alert('Please select a sacred timing slot.');
                     return false;
                 }
-                const totalSelected = 1 + selectedExtraPriests.length;
-                if (requiredPurohits > 1 && totalSelected < requiredPurohits) {
-                    alert(`This puja requires at least ${requiredPurohits} purohits. You have only selected ${totalSelected}.`);
-                    return false;
-                }
             }
             if (step === 2) {
                 const name = document.querySelector('[name="devotee_name"]').value;
@@ -742,8 +705,6 @@
             const loader = document.getElementById('loadingSlots');
             grid.innerHTML = '';
 
-            // Re-hide extra zone on date change
-            document.getElementById('extraPriestZone').style.display = 'none';
             document.getElementById('selectedStartTime').value = '';
 
             loader.style.display = 'inline-block';
@@ -766,70 +727,58 @@
                 }
 
                 const render = (title, slot, type) => {
-                    // Check availability based on new API format (slot is now data.morning_slot, etc.)
-                    if (!slot || (!slot.available && !slot.forty_eight_blocked && !slot.booked)) return;
+                    if (!slot) return;
 
                     let poolCount = 0;
-                    if (type === 'morning') poolCount = sData.morning_count;
-                    else if (type === 'afternoon') poolCount = sData.afternoon_count;
-                    else if (type === 'evening') poolCount = sData.evening_count;
-                    else if (type === 'custom') poolCount = sData.custom_slots?.[slot.label || 'Special'] || 0;
+                    if (type === 'custom' || type === 'dynamic') {
+                        // Find matching slot in sData.slots
+                        const sSlot = sData.slots?.find(s => s.start === slot.start);
+                        poolCount = sSlot ? sSlot.priest_count : 0;
+                    } else {
+                        // Fallback for old types
+                        if (type === 'morning') poolCount = sData.morning_count;
+                        else if (type === 'afternoon') poolCount = sData.afternoon_count;
+                        else if (type === 'evening') poolCount = sData.evening_count;
+                        else if (type === 'custom') poolCount = sData.custom_slots?.[slot.label || 'Special'] || 0;
+                    }
 
                     const div = document.createElement('div');
+                    
+                    div.className = 'pro-slot-card';
+                    div.innerHTML = `
+                        <div style="font-size:0.75rem;font-weight:700;color:var(--accent-gold); letter-spacing:1px;">${title}</div>
+                        <div class="font-bold h5 mb-0" style="font-family:Cinzel,serif; color:var(--primary-maroon);">${formatT(slot.start)}</div>
+                    `;
 
-                    if (slot.booked) {
-                        div.className = 'pro-slot-card disabled';
-                        div.style.opacity = '0.4';
-                        div.style.cursor = 'not-allowed';
-                        div.title = 'This slot is already booked.';
-                        div.innerHTML = `
-                            <div style="font-size:0.7rem;color:#c62828;font-weight:700;"><i class="fas fa-lock mr-1"></i>TAKEN</div>
-                            <div class="font-bold h5 mb-0 text-muted" style="font-family:Cinzel,serif;">${formatT(slot.start)}</div>
-                        `;
-                    } else if (slot.forty_eight_blocked) {
-                        div.className = 'pro-slot-card near-term';
-                        div.title = 'Near-term booking (within 48h). Requires quick confirmation.';
-                        div.innerHTML = `
-                            <div style="font-size:0.65rem;color:#e65100;font-weight:700;"><i class="fas fa-bolt mr-1"></i>NEAR TERM</div>
-                            <div class="font-bold h5 mb-0" style="font-family:Cinzel,serif;">${formatT(slot.start)}</div>
-                            <div style="font-size:0.6rem;color:#999;margin-top:2px;">Select anyway</div>
-                        `;
-                        div.onclick = () => selectSlot(div, type, slot.start, slot.end);
-                    } else if (!slot.available) {
-                        div.className = 'pro-slot-card disabled';
-                        div.style.opacity = '0.5';
-                        div.style.cursor = 'not-allowed';
-                        div.innerHTML = `
-                            <div class="text-xs text-danger"><i class="fas fa-times mr-1"></i>BUSY</div>
-                            <div class="font-bold h5 mb-0 text-muted" style="font-family:Cinzel,serif;">${formatT(slot.start)}</div>
-                        `;
+                    // We add warnings, but ALWAYS allow selection.
+                    if (slot.booked || !slot.available) {
+                         div.innerHTML += `<div style="font-size:0.6rem;color:#e65100;margin-top:2px;font-weight:600;"><i class="fas fa-exclamation-triangle"></i> Busy, but bookable</div>`;
+                    } else if (slot.forty_eight_blocked || slot.lead_blocked) {
+                         div.innerHTML += `<div style="font-size:0.6rem;color:#e65100;margin-top:2px;font-weight:600;"><i class="fas fa-bolt"></i> Lead Time Warning</div>`;
+                    } else if (poolCount < requiredPurohits) {
+                         div.innerHTML += `<div style="font-size:0.6rem;color:#e65100;margin-top:2px;font-weight:600;"><i class="fas fa-info-circle"></i> Needs ${requiredPurohits} Purohits</div>`;
                     } else {
-                        div.className = 'pro-slot-card';
-                        div.innerHTML = `
-                            <div style="font-size:0.75rem;font-weight:700;color:var(--accent-gold); letter-spacing:1px;">${title}</div>
-                            <div class="font-bold h5 mb-0" style="font-family:Cinzel,serif; color:var(--primary-maroon);">${formatT(slot.start)}</div>
-                        `;
-
-                        // Show warning if service requires more priests than currently available globally
-                        if (poolCount < requiredPurohits) {
-                            div.innerHTML += `<div style="font-size:0.6rem;color:#e65100;margin-top:2px;font-weight:600;"><i class="fas fa-info-circle"></i> Needs ${requiredPurohits} Purohits</div>`;
-                        } else {
-                            div.innerHTML += `<div style="font-size:0.6rem;color:#27ae60;margin-top:2px;"><i class="fas fa-check-circle"></i> Available</div>`;
-                        }
-                        div.onclick = () => selectSlot(div, type, slot.start, slot.end);
+                         div.innerHTML += `<div style="font-size:0.6rem;color:#27ae60;margin-top:2px;"><i class="fas fa-check-circle"></i> Available</div>`;
                     }
+                    
+                    div.onclick = () => selectSlot(div, type, slot.start, slot.end);
                     grid.appendChild(div);
                 };
 
-                // Use the new _slot mapping from API
-                render('MORNING', data.morning_slot, 'morning');
-                render('AFTERNOON', data.afternoon_slot, 'afternoon');
-                render('EVENING', data.evening_slot, 'evening');
-
-                if (data.custom_slots) {
-                    data.custom_slots.forEach(s => {
-                        render(s.label || 'SPECIAL', s, 'custom');
+                if (data.slots && data.slots.length > 0) {
+                    data.slots.forEach(s => {
+                        const h = parseInt(s.start.split(':')[0]);
+                        const title = h < 12 ? 'MORNING' : (h < 17 ? 'AFTERNOON' : 'EVENING');
+                        render(title, s, 'custom');
                     });
+                } else {
+                    // Fallback
+                    render('MORNING', data.morning_slot, 'morning');
+                    render('AFTERNOON', data.afternoon_slot, 'afternoon');
+                    render('EVENING', data.evening_slot, 'evening');
+                    if (data.custom_slots) {
+                        data.custom_slots.forEach(s => render(s.label || 'SPECIAL', s, 'custom'));
+                    }
                 }
 
                 if (grid.children.length === 0) {
@@ -839,6 +788,7 @@
                         '<div class="small">Try selecting a different date or different Purohit.</div></div>';
                 }
             } catch (e) {
+                console.error(e);
                 loader.style.display = 'none';
                 grid.innerHTML = '<p class="text-danger">Error fetching timings.</p>';
             }
@@ -854,9 +804,6 @@
             // Hide any lingering loaders
             document.getElementById('loadingSlots').style.display = 'none';
 
-            // Always show extra priest zone to allow optional additional support
-            document.getElementById('extraPriestZone').style.display = 'block';
-            renderSelectedPriests();
             updateLiveSummary();
         }
 
@@ -1023,6 +970,44 @@
         };
         // Run once on load to show pre-filled amount summary
         updateAmountSummary();
+
+        // --- Checkout Timer Logic ---
+        let timerInterval;
+        function startTimer(durationMinutes) {
+            let timer = 60 * durationMinutes, minutes, seconds;
+            const display = document.getElementById('countdownTimer');
+            const box = document.getElementById('checkoutTimerBox');
+            box.style.display = 'block';
+
+            timerInterval = setInterval(function () {
+                minutes = parseInt(timer / 60, 10);
+                seconds = parseInt(timer % 60, 10);
+
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                display.textContent = minutes + ":" + seconds;
+
+                if (--timer < 0) {
+                    clearInterval(timerInterval);
+                    alert("Your slot reservation has expired. Please select the slot again.");
+                    window.location.href = "{% url 'book_service' service_slug|default:'custom' %}";
+                }
+                
+                // Warn at 2 minutes
+                if (timer === 120) {
+                    display.style.color = "#FFC107";
+                    box.classList.add('animate__faster');
+                }
+            }, 1000);
+        }
+
+        // Initialize timer if date and slot are pre-filled
+        const preDate = "{{ prefill_data.date }}";
+        const preSlot = "{{ prefill_data.slot }}";
+        if (preDate && preSlot) {
+            startTimer(15);
+        }
     });
 </script>
 {% endblock %}

@@ -481,33 +481,46 @@
                                 <i class="far fa-clock" style="color: var(--gold)"></i> {{ booking.start_time|time:"h:i A" }}
                             </div>
                             <div class="booking-meta" style="margin-top: 5px;">
-                                <i class="fas fa-user-tie" style="color: var(--gold)"></i> Purohit: {{ booking.priest.fullname }}
+                                <i class="fas fa-user-tie" style="color: var(--gold)"></i> Purohit: {{ booking.assigned_purohit.fullname }}
                             </div>
+                            
+                            {% if booking.extra_services.all %}
+                            <div class="extra-services mt-3" style="border-top: 1px dotted rgba(212,175,55,0.3); padding-top: 8px;">
+                                <div style="font-size: 0.72rem; color: #888; text-transform: uppercase;">Linked Extra Services:</div>
+                                {% for extra in booking.extra_services.all %}
+                                <div style="font-size: 0.85rem; color: var(--text); padding-left: 10px;">
+                                    <i class="fas fa-plus-circle" style="color: var(--gold); font-size: 0.7rem;"></i> 
+                                    {{ extra.service }} ({{ extra.booking_date|date:"d M" }} {{ extra.start_time|time:"h:i A" }})
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
                         </div>
                         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+                            <div style="text-align: right; margin-bottom: 5px;">
+                                <div style="font-size: 0.7rem; color: #888; text-transform: uppercase;">Total Booking Value</div>
+                                <div style="font-weight: 700; color: var(--maroon); font-size: 1.2rem;">₹{{ booking.total_booking_amount }}</div>
+                            </div>
                             <span class="status-badge status-{{ booking.status }}">
                                 {{ booking.get_status_display }}
                             </span>
-                            {% if booking.status == 'completed' %}
                             <div style="display:flex; gap:8px;">
+                                {% if booking.status == 'completed' %}
                                 <a href="{% url 'book_service' booking.service %}"
                                     style="font-size:0.72rem;padding:6px 12px;border-radius:20px;background:var(--gold);color:var(--maroon);font-weight:700;text-decoration:none;"
                                     title="Book this service again">
                                     <i class="fas fa-redo"></i> Book Again
                                 </a>
+                                {% endif %}
+                                
                                 {% if booking.can_raise_enquiry %}
                                 <button type="button" 
                                     style="font-size:0.72rem;padding:6px 12px;border-radius:20px;background:#3498db;color:white;border:none;font-weight:700;cursor:pointer;"
-                                    onclick="openEnquiryModal('{{ booking.id }}', '{{ booking.service|get_service_name }}', '{{ booking.priest.fullname }}')">
+                                    onclick="openEnquiryModal('{{ booking.id }}', '{{ booking.service|get_service_name }}', '{{ booking.assigned_purohit.fullname }}')">
                                     <i class="fas fa-question-circle"></i> Raise Enquiry
                                 </button>
-                                {% elif booking.enquiry_raised %}
-                                <span style="font-size:0.72rem;color:#2ecc71;font-weight:700;">
-                                    <i class="fas fa-check-circle"></i> Enquiry Raised
-                                </span>
                                 {% endif %}
                             </div>
-                            {% endif %}
                         </div>
                     </div>
                     {% empty %}
@@ -542,7 +555,7 @@
 <div id="enquiryModal" class="modal"
     style="display: none; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000;">
     <div
-        style="background: white; max-width: 500px; margin: 80px auto; padding: 40px; border-radius: 24px; box-shadow: 0 25px 50px rgba(0,0,0,0.3); position: relative;">
+        style="background: white; max-width: 500px; margin: 80px auto; padding: 40px; border-radius: 24px; box-shadow: 0 25px 50px rgba(0,0,0,0.3); position: relative; animation: slideIn 0.3s ease;">
         <span onclick="closeEnquiryModal()"
             style="position: absolute; right: 25px; top: 20px; font-size: 28px; cursor: pointer; color: #888;">&times;</span>
 
@@ -587,6 +600,19 @@
         </form>
     </div>
 </div>
+
+<style>
+    @keyframes slideIn {
+        from {
+            transform: translateY(-30px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+</style>
 
 <script>
     function openEnquiryModal(bookingId, ritualName, priestNames) {

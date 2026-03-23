@@ -19,6 +19,14 @@ urlpatterns = [
     path('admin-portal/seo/<int:seo_id>/edit/', dashboard_views.admin_seo_edit, name='admin_seo_edit'),
     path('admin-portal/seo/<int:seo_id>/delete/', dashboard_views.admin_seo_delete, name='admin_seo_delete'),
     path('admin-portal/inquiries/', dashboard_views.admin_inquiry_list, name='admin_inquiry_list'),
+    path('admin-portal/settings/', dashboard_views.admin_settings_list, name='admin_settings_list'),
+    path('admin-portal/settings/<str:key>/edit/', dashboard_views.admin_setting_edit, name='admin_setting_edit'),
+    
+    # Purohit Approval Actions
+    path('admin-portal/purohits/approve/<int:profile_id>/<str:token>/', dashboard_views.admin_approve_purohit, name='admin_approve_purohit'),
+    path('admin-portal/purohits/approve-direct/<int:profile_id>/', dashboard_views.admin_approve_purohit_direct, name='admin_approve_purohit_direct'),
+    path('admin-portal/purohits/reject/<int:profile_id>/<str:token>/', dashboard_views.admin_reject_purohit, name='admin_reject_purohit'),
+    path('admin-portal/purohits/reject-direct/<int:profile_id>/', dashboard_views.admin_reject_purohit_direct, name='admin_reject_purohit_direct'),
     
     path('', views.home, name='home'),
     path('about/', views.about, name='about'),
@@ -35,6 +43,8 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('signup-selector/', views.signup_selector_view, name='signup_selector'),
     path('signup/', views.signup_view, name='signup'),
+    path('otp-verify/', views.otp_verify_view, name='otp_verify'),
+    path('resend-otp/', views.resend_otp, name='resend_otp'),
     path('logout/', views.logout_view, name='logout'),
     path('cart/', views.cart, name='cart'),
     path('purohit/login/', views.purohit_login, name='purohit_login'),
@@ -53,6 +63,8 @@ urlpatterns = [
     # Booking URLs
     path('book/<slug:service_slug>/', views.book_service, name='book_service'),
     path('book/priest/<int:priest_id>/', views.book_priest, name='book_priest'),
+    path('booking/summary/<int:booking_id>/', views.booking_summary, name='booking_summary'),
+    path('booking/cancel-unpaid/<int:booking_id>/', views.cancel_unpaid_booking, name='cancel_unpaid_booking'),
     path('api/availability/public/<int:priest_id>/', views.api_public_priest_availability, name='api_public_priest_availability'),
     path('api/availability/service/<slug:service_slug>/', views.api_service_availability, name='api_service_availability'),
     path('my-bookings/', views.my_bookings, name='my_bookings'),

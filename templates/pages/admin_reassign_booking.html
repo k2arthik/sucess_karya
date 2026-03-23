@@ -153,7 +153,7 @@
                                         <i class="fas fa-user-slash fa-2x text-danger opacity-25 mr-3"></i>
                                         <div>
                                             {% if target_role == 'lead' %}
-                                            <p class="mb-0 text-dark"><strong>{{ booking.priest.fullname }}</strong>
+                                            <p class="mb-0 text-dark"><strong>{{ booking.assigned_purohit.fullname }}</strong>
                                                 (Lead) cancelled.</p>
                                             {% elif target_role == 'extra' %}
                                             <p class="mb-0 text-dark"><strong>{{ old_priest_obj.fullname|default:"A

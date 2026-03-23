@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Verify OTP - Karya Siddhi{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}">
+<style>
+    .otp-section {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #fffcf5 0%, #fff8ee 100%);
+        padding: 40px 20px;
+    }
+    .otp-card {
+        background: white;
+        border-radius: 16px;
+        padding: 40px;
+        max-width: 420px;
+        width: 100%;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        text-align: center;
+    }
+    .otp-icon {
+        font-size: 3rem;
+        margin-bottom: 16px;
+    }
+    .otp-card h2 {
+        color: #8B0000;
+        font-size: 1.8rem;
+        margin-bottom: 8px;
+    }
+    .otp-card p.subtitle {
+        color: #666;
+        margin-bottom: 24px;
+        font-size: 0.95rem;
+    }
+    .otp-email-badge {
+        background: #fff3e0;
+        border: 1px solid #FFB300;
+        border-radius: 8px;
+        padding: 8px 16px;
+        display: inline-block;
+        margin-bottom: 24px;
+        font-weight: 600;
+        color: #8B0000;
+        font-size: 0.9rem;
+    }
+    .otp-input-group {
+        margin-bottom: 24px;
+        text-align: left;
+    }
+    .otp-input-group label {
+        display: block;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+    }
+    .otp-input {
+        width: 100%;
+        padding: 14px 18px;
+        font-size: 1.4rem;
+        text-align: center;
+        letter-spacing: 8px;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+    .otp-input:focus {
+        border-color: #8B0000;
+    }
+    .otp-help {
+        font-size: 0.85rem;
+        color: #888;
+        margin-top: 6px;
+    }
+    .btn-verify {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #8B0000, #c0392b);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s, box-shadow 0.15s;
+        margin-bottom: 16px;
+    }
+    .btn-verify:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(139,0,0,0.3);
+    }
+    .resend-link {
+        color: #8B0000;
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+    .resend-link:hover { text-decoration: underline; }
+    .alert { padding: 10px 16px; border-radius: 8px; margin-bottom: 16px; text-align: left; }
+    .alert-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+    .alert-error, .alert-danger { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+    .alert-info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+    .timer { font-size: 0.8rem; color: #999; margin-top: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="otp-section">
+    <div class="otp-card">
+        <div class="otp-icon">✉️</div>
+        <h2>Verify Your Email</h2>
+        <p class="subtitle">We've sent a 6-digit OTP to:</p>
+        <div class="otp-email-badge">{{ email }}</div>
+
+        {% if messages %}
+        <div class="messages-container" style="margin-bottom:16px;">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if form.errors %}
+        <div class="alert alert-danger">
+            {% for field in form %}{% for error in field.errors %}<div>{{ error }}</div>{% endfor %}{% endfor %}
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="POST" id="otpForm">
+            {% csrf_token %}
+            <div class="otp-input-group">
+                <label for="otp_code">Enter OTP</label>
+                <input type="text" id="otp_code" name="otp_code" class="otp-input"
+                       placeholder="• • • • • •" maxlength="6" inputmode="numeric"
+                       pattern="[0-9]{6}" autocomplete="one-time-code" required autofocus>
+                <p class="otp-help">Enter the 6-digit code. Valid for 15 minutes.</p>
+                <p class="timer" id="countdown"></p>
+            </div>
+            <button type="submit" class="btn-verify">✓ Verify & Complete Registration</button>
+        </form>
+
+        <p style="font-size:0.9rem; color:#666; margin-top:8px;">
+            Didn't receive the OTP?
+            <a class="resend-link" href="{% url 'resend_otp' %}">Request new OTP</a>
+        </p>
+        <p style="font-size:0.85rem; color:#aaa; margin-top:16px;">
+            Registering as: <strong>{% if user_type == 'purohit' %}Purohit{% else %}Devotee{% endif %}</strong>
+        </p>
+    </div>
+</section>
+
+<script>
+// Allow only numeric input
+document.getElementById('otp_code').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+});
+
+// 15-minute countdown timer
+(function () {
+    const EXPIRY = 15 * 60; // seconds
+    let remaining = EXPIRY;
+    const el = document.getElementById('countdown');
+    if (!el) return;
+
+    function updateTimer() {
+        const m = Math.floor(remaining / 60);
+        const s = remaining % 60;
+        el.textContent = `OTP expires in ${m}:${s.toString().padStart(2, '0')}`;
+        if (remaining <= 0) {
+            el.textContent = 'OTP has expired. Please request a new one.';
+            el.style.color = '#c0392b';
+            return;
+        }
+        remaining--;
+        setTimeout(updateTimer, 1000);
+    }
+    updateTimer();
+})();
+</script>
+{% endblock %}

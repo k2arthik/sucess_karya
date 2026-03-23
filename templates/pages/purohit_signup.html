@@ -130,7 +130,17 @@
 
         {% if form.errors %}
         <div class="alert alert-danger">
-            Please correct the errors below.
+            <h5 style="margin-top:0;">Please correct the errors below:</h5>
+            <ul style="margin-bottom: 0; padding-left: 20px; font-size: 0.9rem;">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
         </div>
         {% endif %}
 
@@ -173,17 +183,22 @@
                     {% endif %}
                 </div>
 
-                <div class="form-group">
-                  <select id="language" name="language" multiple required>
-    <option value="Telugu">Telugu</option>
-    <option value="Hindi">Hindi</option>
-    <option value="English">English</option>
-</select>
-                    {% if form.language.errors %}
-                    {% for error in form.language.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
-                    {% endif %}
-                </div>
+         <div class="form-group">
+    <label for="language">Languages Known</label>
 
+    <select id="language" name="language" required>
+        <option value="">Select Language</option>
+        <option value="Telugu" {% if form.language.value == "Telugu" %}selected{% endif %}>Telugu</option>
+        <option value="Hindi" {% if form.language.value == "Hindi" %}selected{% endif %}>Hindi</option>
+        <option value="English" {% if form.language.value == "English" %}selected{% endif %}>English</option>
+    </select>
+
+    {% if form.language.errors %}
+        {% for error in form.language.errors %}
+        <div class="field-error">{{ error }}</div>
+        {% endfor %}
+    {% endif %}
+</div>
                 <div class="form-group">
                     <label for="gothram">Gothram</label>
                     <input type="text" id="gothram" name="gothram" placeholder="Enter your Gothram"
@@ -257,7 +272,7 @@
                 </div>
 
                 <div class="form-group full-width">
-                    <label for="location">Location / Address(Hyderabad only)</label>
+                    <label for="location">Location / Address</label>
                     <input type="text" id="location" name="location" placeholder="Full Address"
                         value="{{ form.location.value|default:'' }}" required>
                     {% if form.location.errors %}
@@ -289,6 +304,12 @@
                 </div>
 
                 <div class="form-group">
+                    <select id="id_proof_type" name="id_proof_type" required>
+                        <option value="">Select ID Proof</option>
+                        <option value="aadhaar">Aadhaar Card</option>
+                        <option value="pan">PAN Card</option>
+                        
+                    </select>
                     <label for="id_proof">ID Proof</label>
                     <div class="file-input-wrapper">
                         <input type="file" id="id_proof" name="id_proof" accept=".pdf,image/*" required>
@@ -311,10 +332,18 @@
 
                 <div class="form-group full-width">
                     <label for="password">Create Password</label>
-                    <input type="password" id="password" name="password" placeholder="Create a password"
+                    <input type="password" id="password" name="password" placeholder="password must be at least 8 characters long and include 1 uppercase, 1 lowercase, 1 number, and 1 special character"
                         pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$"
                         title="Password must be at least 8 characters long and include 1 uppercase, 1 lowercase, 1 number, and 1 special character"
                         required>
+                </div>
+
+                <div class="form-group full-width captcha-group" style="margin-top: 15px;">
+                    <label>Human Verification</label>
+                    {{ form.captcha }}
+                    {% if form.captcha.errors %}
+                        {% for error in form.captcha.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                    {% endif %}
                 </div>
             </div>
 
@@ -331,5 +360,14 @@
     document.getElementById("mobile").addEventListener("input", function () {
         this.value = this.value.replace(/[^0-9]/g, '');
     });
+    
+document.addEventListener("DOMContentLoaded", function () {
+    const langSelect = document.getElementById("language");
+
+    if (langSelect.value === "no") {
+        langSelect.value = "";
+    }
+});
 </script>
+
 {% endblock %}

@@ -163,40 +163,61 @@
                 </thead>
                 <tbody>
                     {% for booking in bookings %}
-                    <tr>
+                    <tr class="bg-light">
                         <td class="px-4 font-weight-bold">#{{ booking.id }}</td>
                         <td>
                             <div class="small">{{ booking.booking_date }}</div>
                             <div class="badge badge-light border">{{ booking.get_slot_type_display }}</div>
                         </td>
-                        <td>{{ booking.service|get_service_name }}</td>
+                        <td>
+                            <span class="font-weight-bold">{{ booking.service|get_service_name }}</span>
+                            {% if booking.extra_services.all %}
+                            <div class="mt-1">
+                                {% for extra in booking.extra_services.all|dictsort:"id" %}
+                                <div class="small text-muted ml-3">
+                                    <i class="fas fa-plus-circle text-success mr-1"></i>
+                                    {{ extra.service|get_service_name }} (₹{{ extra.amount }})
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </td>
                         <td>
                             <div class="font-weight-bold">{{ booking.devotee_name }}</div>
                             <div class="small text-muted">{{ booking.devotee_phone }}</div>
                         </td>
-                        <td>
-                            <div class="text-primary font-weight-bold">{{ booking.priest.fullname }}</div>
+                        <td class="text-center">
+                            <span class="badge badge-pill badge-info" style="font-size: 0.9rem; padding: 5px 12px;">
+                                {{ booking.required_purohits }}
+                            </span>
                         </td>
                         <td>
+                            <div class="text-primary font-weight-bold">{{ booking.assigned_purohit.fullname }}</div>
+                            <div class="small text-muted">{{ booking.assigned_purohit.mobile }}</div>
+                        </td>
+                        <td>
+                            <div class="font-weight-bold text-success">₹{{ booking.total_booking_amount }}</div>
                             <span class="badge px-3 py-2 status-badge-{{ booking.status }}">
                                 {{ booking.get_status_display }}
                             </span>
                         </td>
                         <td class="px-4 text-center">
-                            {% if booking.status == 'cancelled' or booking.status == 'cancelled_by_purohit' %}
-                            <a href="{% url 'admin_reassign_booking' booking.id %}"
-                                class="btn btn-sm shadow-sm reassign-btn-{{ booking.status }}">
-                                <i class="fas fa-user-edit mr-1"></i>
-                                {% if booking.status == 'cancelled_by_purohit' %}Re-assign Purohit{% else %}Re-assign{% endif %}
-                            </a>
-                            {% elif booking.status != 'completed' %}
-                            <a href="{% url 'admin_reassign_booking' booking.id %}"
-                                class="btn btn-sm shadow-sm reassign-btn-{{ booking.status }}">
-                                <i class="fas fa-user-edit mr-1"></i> Reassign
-                            </a>
-                            {% else %}
-                            <span class="text-muted small">&#10003; Completed</span>
-                            {% endif %}
+                            <div class="d-flex flex-column gap-2 align-items-center">
+                                {% if booking.status == 'cancelled' or booking.status == 'cancelled_by_purohit' %}
+                                <a href="{% url 'admin_reassign_booking' booking.id %}"
+                                    class="btn btn-sm shadow-sm reassign-btn-{{ booking.status }} mb-1">
+                                    <i class="fas fa-user-edit mr-1"></i>
+                                    {% if booking.status == 'cancelled_by_purohit' %}Re-assign Purohit{% else %}Re-assign{% endif %}
+                                </a>
+                                {% elif booking.status != 'completed' %}
+                                <a href="{% url 'admin_reassign_booking' booking.id %}"
+                                    class="btn btn-sm shadow-sm reassign-btn-{{ booking.status }} mb-1">
+                                    <i class="fas fa-user-edit mr-1"></i> Reassign
+                                </a>
+                                {% else %}
+                                <span class="text-muted small">&#10003; Completed</span>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}

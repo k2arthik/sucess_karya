@@ -16,7 +16,20 @@
         <small style="font-size: 0.7rem; color: #888;">{{ priest.performance.completed_successful }} completed</small>
     </td>
     <td>
+        {% if priest.status == 'PENDING' %}
+            <span class="status-badge status-pending" style="background: #FFFBEB; color: #B45309; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Pending</span>
+        {% elif priest.status == 'APPROVED' %}
+            <span class="status-badge status-approved" style="background: #ECFDF5; color: #059669; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Approved</span>
+        {% elif priest.status == 'REJECTED' %}
+            <span class="status-badge status-rejected" style="background: #FEF2F2; color: #DC2626; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Rejected</span>
+        {% endif %}
+    </td>
+    <td>
         <div style="display: flex; gap: 5px;">
+            {% if priest.status == 'PENDING' %}
+            <a href="{% url 'admin_approve_purohit_direct' priest.id %}" class="btn-icon" title="Approve" style="color: #059669;"><i class="fas fa-check-circle"></i></a>
+            <a href="{% url 'admin_reject_purohit_direct' priest.id %}" class="btn-icon" title="Reject" style="color: #DC2626;"><i class="fas fa-times-circle"></i></a>
+            {% endif %}
             <a href="{% url 'admin_purohit_edit' priest.user.id %}" class="btn-icon" title="Edit Profile"><i
                     class="fas fa-edit"></i></a>
             <button class="btn-icon" title="Stats" style="color: #1e88e5;"><i class="fas fa-chart-line"></i></button>

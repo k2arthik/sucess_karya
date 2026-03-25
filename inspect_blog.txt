@@ -1,0 +1,5 @@
+﻿Columns in core_photo:
+  id: bigint
+  created_at: timestamp with time zone
+  title: character varying
+  image: character varying

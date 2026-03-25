@@ -53,7 +53,7 @@ INSTALLED_APPS = [
     'payments',
     'ckeditor',
     'ckeditor_uploader',
-    #'django-recaptcha',
+    'django_recaptcha',
     # 'debug_toolbar',
     # 'silk',
 ]
@@ -102,7 +102,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'karya',
         'USER': 'postgres',
-        'PASSWORD': '7032',
+        'PASSWORD': '6100',
         'HOST': 'localhost',
         'PORT': '5432',
     }
@@ -211,3 +211,11 @@ CSRF_COOKIE_SECURE = True
 # profiling settings
 SILKY_PYTHON_PROFILER = False
 SILKY_INTERCEPT_PERCENT = 0
+
+# ── reCAPTCHA Configuration ───────────────────────────────────────────────────
+# Replace these with your production keys from https://www.google.com/recaptcha/admin
+RECAPTCHA_PUBLIC_KEY = os.environ.get('RECAPTCHA_PUBLIC_KEY', '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI') # Test key
+RECAPTCHA_PRIVATE_KEY = os.environ.get('RECAPTCHA_PRIVATE_KEY', '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFojJ4WifJWeV') # Test key
+
+# Silence the test key error for development/initial setup
+SILENCED_SYSTEM_CHECKS = ['django_recaptcha.recaptcha_test_key_error']

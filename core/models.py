@@ -1,5 +1,6 @@
-from django.db import models
+import os
 import uuid
+from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -16,7 +17,59 @@ def validate_mobile(value):
     if len(value) != 10:
         raise ValidationError("Mobile number must be exactly 10 digits.")
 
+def validate_hyderabad(value):
+    if not value:
+        return
+    if "hyderabad" not in value.strip().lower():
+        raise ValidationError("Service location must be in Hyderabad only.")
 
+def get_file_path(instance, filename, folder_name):
+    """
+    Generates a dynamic upload path: folder_name/YYYY/MM/UUID.ext
+    """
+    ext = filename.split('.')[-1]
+    filename = f"{uuid.uuid4()}.{ext}"
+    now = timezone.now()
+    return os.path.join(folder_name, now.strftime('%Y/%m'), filename)
+
+def photo_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'photos')
+
+def video_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'videos')
+
+def thumbnail_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'thumbnails')
+
+def blog_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'blogs')
+
+def priest_photo_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'priest_photos')
+
+def priest_cert_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'priest_certificates')
+
+def priest_id_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'priest_id_proofs')
+
+def puja_main_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'pujas/main')
+
+def puja_gallery_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'pujas/gallery')
+
+def testimonial_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'home/testimonials')
+
+def hero_bg_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'home/hero')
+
+def about_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'home/about')
+
+def seo_og_upload_path(instance, filename):
+    return get_file_path(instance, filename, 'seo/og_images')
 
 class PriestProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='priest_profile')
@@ -27,7 +80,7 @@ class PriestProfile(models.Model):
     experience = models.IntegerField()
     language = models.JSONField(default=list)
     
-    location = models.TextField()
+    location = models.TextField(validators=[validate_hyderabad])
     specialization = models.CharField(max_length=255, blank=True, null=True)
     
     # New Fields
@@ -41,15 +94,9 @@ class PriestProfile(models.Model):
     
     can_perform_rituals = models.BooleanField(default=True, help_text="Can perform as per scriptures?")
     
-    photo = models.ImageField(upload_to='priest_photos/', blank=True, null=True)
-    certificate = models.FileField(upload_to='priest_certificates/', blank=True, null=True)
-    id_proof = models.FileField(upload_to='priest_id_proofs/', blank=True, null=True)
-    STATUS_CHOICES = [
-        ('PENDING', 'Pending Approval'),
-        ('APPROVED', 'Approved'),
-        ('REJECTED', 'Rejected'),
-    ]
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    photo = models.ImageField(upload_to=priest_photo_upload_path, blank=True, null=True)
+    certificate = models.FileField(upload_to=priest_cert_upload_path, blank=True, null=True)
+    id_proof = models.FileField(upload_to=priest_id_upload_path, blank=True, null=True)
     services = models.JSONField(default=list)  # Storing selected services as a list
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -57,45 +104,25 @@ class PriestProfile(models.Model):
         return self.fullname
     
     def clean(self):
+        # Existing validation could go here, but validators=[] handles it mostly.
+        # We call it explicitly to be sure and for consistent implementation.
+        validate_hyderabad(self.location)
         super().clean()
 
 class DevoteeProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='devotee_profile')
     fullname = models.CharField(max_length=255)
     mobile = models.CharField(max_length=10, validators=[validate_mobile])
-    address = models.TextField(default="")
+    address = models.TextField(default="", validators=[validate_hyderabad])
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.fullname
 
     def clean(self):
+        validate_hyderabad(self.address)
         super().clean()
 
-
-class OTPVerification(models.Model):
-    """
-    Model to store OTPs for registration and verification.
-    Handles both email and mobile (mobile can be implemented later).
-    """
-    email = models.EmailField(blank=True, null=True, help_text="Email for which OTP was generated")
-    mobile = models.CharField(max_length=15, blank=True, null=True, help_text="Mobile for which OTP was generated")
-    otp_code = models.CharField(max_length=6, help_text="6-digit OTP code")
-    purpose = models.CharField(max_length=50, default="registration", help_text="Purpose of OTP (e.g., registration, password_reset)")
-    is_verified = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    expires_at = models.DateTimeField(help_text="Time when the OTP expires")
-
-    def __str__(self):
-        identifier = self.email if self.email else self.mobile
-        return f"OTP for {identifier} - {'Verified' if self.is_verified else 'Pending'}"
-        
-    def is_valid(self):
-        """Check if OTP is not expired and not already verified."""
-        return not self.is_verified and timezone.now() < self.expires_at
-
-    class Meta:
-        ordering = ['-created_at']
 
 class PriestAvailability(models.Model):
     """Manages priest availability for specific dates and time slots."""
@@ -217,53 +244,9 @@ class PriestAvailability(models.Model):
             raise ValidationError("Evening start time must be before end time.")
 
 
-class TemporarySlotLock(models.Model):
-    """
-    Temporary lock on a priest's slot to prevent overbooking during checkout.
-    Locks should expire automatically (e.g., after 15 minutes).
-    """
-    SLOT_CHOICES = [
-        ('morning', 'Morning'),
-        ('afternoon', 'Afternoon'),
-        ('evening', 'Evening'),
-        ('custom', 'Custom Time'),
-    ]
-
-    priest = models.ForeignKey(PriestProfile, on_delete=models.CASCADE, related_name='temp_locks')
-    date = models.DateField()
-    slot_type = models.CharField(max_length=20, choices=SLOT_CHOICES, null=True, blank=True)
-    start_time = models.TimeField(null=True, blank=True)
-    end_time = models.TimeField(null=True, blank=True)
-    token = models.UUIDField(default=uuid.uuid4, editable=False)
-    
-    expires_at = models.DateTimeField()
-    is_active = models.BooleanField(default=True)
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        indexes = [
-            models.Index(fields=['priest', 'date', 'slot_type', 'is_active']),
-            models.Index(fields=['expires_at']),
-        ]
-        verbose_name = 'Temporary Slot Lock'
-        verbose_name_plural = 'Temporary Slot Locks'
-
-    def __str__(self):
-        return f"Lock for {self.priest.fullname} on {self.date} ({self.slot_type})"
-
-    def is_expired(self):
-        return timezone.now() >= self.expires_at
-
-    def release(self):
-        self.is_active = False
-        self.save()
-
-
 class Booking(models.Model):
     """Manages bookings made by devotees for priest services."""
     STATUS_CHOICES = [
-        ('in_cart', 'In Cart'),
         ('pending_payment', 'Pending Payment'),
         ('pending', 'Pending Confirmation'),
         ('payment_completed', 'Payment Completed'),
@@ -282,13 +265,10 @@ class Booking(models.Model):
     ]
     
     # Core booking information
-    assigned_purohit = models.ForeignKey(PriestProfile, on_delete=models.CASCADE, related_name='bookings', db_column='priest_id')
-    required_purohits = models.PositiveIntegerField(default=1, help_text="Number of purohits required for this puja")
-    parent_booking = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE, related_name='extra_services')
+    priest = models.ForeignKey(PriestProfile, on_delete=models.CASCADE, related_name='bookings')
+    additional_priest = models.ForeignKey(PriestProfile, on_delete=models.SET_NULL, null=True, blank=True, related_name='additional_bookings')
     devotee = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookings')
-    puja = models.ForeignKey('Puja', on_delete=models.PROTECT, related_name='bookings', null=True, blank=True)
-    cart_group_id = models.UUIDField(null=True, blank=True, help_text="Groups multiple bookings for single payment")
-    service = models.CharField(max_length=100, help_text="Service display name", blank=True)
+    service = models.CharField(max_length=100, help_text="Service slug from Puja table")
     
     # Date and time
     booking_date = models.DateField()
@@ -298,18 +278,13 @@ class Booking(models.Model):
     
     # Status
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
-    payment_status = models.CharField(
-        max_length=20, 
-        choices=[('PENDING', 'Pending'), ('SUCCESS', 'Success'), ('FAILED', 'Failed')], 
-        default='PENDING'
-    )
     lead_priest_cancelled = models.BooleanField(default=False)
     extra_priest_cancelled = models.BooleanField(default=False)
     
     # Devotee contact details
     devotee_name = models.CharField(max_length=255)
     devotee_phone = models.CharField(max_length=15)
-    devotee_address = models.TextField()
+    devotee_address = models.TextField(validators=[validate_hyderabad])
     gothram = models.CharField(max_length=100, blank=True, null=True)
     nakshatram = models.CharField(max_length=100, blank=True, null=True)
     # Payment
@@ -352,34 +327,26 @@ class Booking(models.Model):
     class Meta:
         ordering = ['-booking_date', '-start_time']
         indexes = [
-            models.Index(fields=['assigned_purohit', 'booking_date', 'status']),
+            models.Index(fields=['priest', 'booking_date', 'status']),
+            models.Index(fields=['additional_priest', 'booking_date', 'status']),
             models.Index(fields=['devotee', 'status']),
         ]
     
     def __str__(self):
-        return f"{self.devotee_name} - {self.assigned_purohit.fullname} - {self.booking_date}"
+        return f"{self.devotee_name} - {self.priest.fullname} - {self.booking_date}"
     
     def clean(self):
         """Validate booking basic requirements (relaxed for flexibility)."""
         now = timezone.now()
 
-        # Dynamic Booking Lead Time
-        from core.utils.config import get_config
-        min_lead_time_val = get_config('MIN_BOOKING_LEAD_TIME', 48)
-        try:
-            min_lead_time_hours = int(min_lead_time_val)
-        except (ValueError, TypeError):
-            min_lead_time_hours = 48
-
-        # Strict advance booking rule (skip for completed/cancelled)
-        if self.status not in ['completed', 'cancelled', 'cancelled_by_purohit'] and self.booking_date and self.start_time:
+        # Strict 48h advance booking rule
+        if self.booking_date and self.start_time:
             booking_datetime = timezone.make_aware(datetime.combine(self.booking_date, self.start_time))
-            if booking_datetime < now + timedelta(hours=min_lead_time_hours):
-                min_allowed = now + timedelta(hours=min_lead_time_hours)
-                raise ValidationError(f"Bookings must be made at least {min_lead_time_hours} hours in advance. Earliest possible slot: {min_allowed.strftime('%d-%m-%Y %I:%M %p')}")
+            if booking_datetime < now + timedelta(hours=48):
+                raise ValidationError("Bookings must be made at least 48 hours in advance.")
         
         if self.devotee_address:
-            pass
+            validate_hyderabad(self.devotee_address)
         
         if self.start_time and self.end_time and self.start_time >= self.end_time:
             raise ValidationError("Start time must be before end time.")
@@ -388,11 +355,23 @@ class Booking(models.Model):
         pass
     
     @property
-    def total_booking_amount(self):
-        """Dynamic total amount: Current booking + all linked extra services."""
-        base_amount = self.amount or 0
-        extra_sum = sum(extra.amount for extra in self.extra_services.all())
-        return base_amount + extra_sum
+    def get_active_additional_priests(self):
+        """Retrieve all priests from the through-model that are NOT cancelled."""
+        return [rel.priest for rel in self.additional_priest_relationships.exclude(status='cancelled').select_related('priest')]
+
+    @property
+    def can_cancel_extra(self):
+        """Check if at least one additional priest can be cancelled."""
+        if self.status not in ['pending', 'confirmed']:
+            return False
+        
+        # Check if there are any active additional priests
+        has_active = self.additional_priest_relationships.exclude(status='cancelled').exists()
+        if not has_active:
+            return False
+
+        booking_datetime = timezone.make_aware(datetime.combine(self.booking_date, self.start_time))
+        return booking_datetime >= timezone.now() + timedelta(hours=24)
 
     @property
     def can_purohit_cancel(self):
@@ -404,17 +383,36 @@ class Booking(models.Model):
         return booking_datetime >= timezone.now() + timedelta(hours=24)
     
     def block_slot_availability(self, priest=None):
-        """
-        Disable the priest's availability slot after a booking or reassignment.
-        Note: With dynamic slots, we rely on the Booking table itself for overlaps,
-        so we no longer need to toggle morning_available/afternoon_available flags 
-        unless we want to block the ENTIRE period.
-        """
-        pass
+        """Disable the priest's availability slot after a booking or reassignment."""
+        target_priest = priest if priest else self.priest
+        try:
+            avail = PriestAvailability.objects.get(priest=target_priest, date=self.booking_date)
+            slot = str(self.slot_type).lower()
+            if 'morning' in slot:
+                avail.morning_available = False
+            elif 'afternoon' in slot:
+                avail.afternoon_available = False
+            elif 'evening' in slot:
+                avail.evening_available = False
+            avail.save()
+        except PriestAvailability.DoesNotExist:
+            pass
 
     def restore_slot_availability(self, priest=None):
         """Re-enable the priest's availability slot after a Devotee cancellation."""
-        pass
+        target_priest = priest if priest else self.priest
+        try:
+            avail = PriestAvailability.objects.get(priest=target_priest, date=self.booking_date)
+            slot = str(self.slot_type).lower()
+            if 'morning' in slot:
+                avail.morning_available = True
+            elif 'afternoon' in slot:
+                avail.afternoon_available = True
+            elif 'evening' in slot:
+                avail.evening_available = True
+            avail.save()
+        except PriestAvailability.DoesNotExist:
+            pass
 
     def save(self, *args, **kwargs):
         """Override save to run validation. Skip for status/completion-only updates."""
@@ -432,17 +430,21 @@ class NewsletterSubscriber(models.Model):
 
 class Photo(models.Model):
     title = models.CharField(max_length=255)
-    image = models.ImageField(upload_to='photos/')
-    created_at = models.DateTimeField(auto_now_add=True)
-
+    image = models.ImageField(upload_to=photo_upload_path)
+    # image = models.ImageField(upload_to='uploads/services/main/', blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    # uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     def __str__(self):
         return self.title
 
 class Video(models.Model):
     title = models.CharField(max_length=255)
-    video_file = models.FileField(upload_to='videos/', blank=True, null=True)
+    video_file = models.FileField(upload_to=video_upload_path, blank=True, null=True)
+    thumbnail = models.ImageField(upload_to=thumbnail_upload_path, blank=True, null=True)
     youtube_iframe = models.TextField(blank=True, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    # uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
     def __str__(self):
         return self.title
@@ -450,12 +452,14 @@ class Video(models.Model):
 class Blog(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(unique=True, blank=True)
-    image = models.ImageField(upload_to='blogs/')
+    featured_image = models.ImageField(upload_to=blog_upload_path, null=True, blank=True)
     category = models.CharField(max_length=100, default='Spiritual')
     excerpt = models.TextField(help_text="Short summary of the blog post")
     content = RichTextUploadingField()
     date = models.DateField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
+    # uploaded_at = models.DateTimeField(auto_now_add=True) # Unify for view ordering
+    uploaded_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -466,7 +470,25 @@ class Blog(models.Model):
         return self.title
 
     class Meta:
-        ordering = ['-date', '-created_at']
+        ordering = ['-date', '-uploaded_at']
+
+
+class HomeFAQ(models.Model):
+    """Dynamic FAQs for the home page."""
+    question = models.CharField(max_length=255)
+    answer = models.TextField()
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['display_order', 'created_at']
+        verbose_name = "Home FAQ"
+        verbose_name_plural = "Home FAQs"
+
+    def __str__(self):
+        return self.question
 class PujaCategory(models.Model):
     """Category for grouping Puja services (e.g., Peace, Wealth, Protection)."""
     name = models.CharField(max_length=120, unique=True)
@@ -505,9 +527,9 @@ class Puja(models.Model):
         blank=True, 
         help_text="Enter Seva inclusions, one per line."
     )
-    image = models.ImageField(upload_to='pujas/main/', blank=True, null=True)
+    image = models.ImageField(upload_to=puja_main_upload_path, blank=True, null=True)
     duration = models.CharField(max_length=100, blank=True)
-    price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, help_text="Service price in rupees")
+    price = models.CharField(max_length=100, blank=True)
     pandits = models.CharField(max_length=100, blank=True)
     location = models.CharField(max_length=100, blank=True)
     deity = models.CharField(max_length=100, blank=True)
@@ -540,7 +562,7 @@ class Puja(models.Model):
 class PujaGalleryImage(models.Model):
     """Gallery images for a specific Puja."""
     puja = models.ForeignKey(Puja, related_name='gallery_images', on_delete=models.CASCADE)
-    image = models.ImageField(upload_to='pujas/gallery/')
+    image = models.ImageField(upload_to=puja_gallery_upload_path)
     alt_text = models.CharField(max_length=255, blank=True)
     display_order = models.PositiveIntegerField(default=0)
 
@@ -558,7 +580,6 @@ class BookingAdditionalPriest(models.Model):
         ('pending', 'Pending Confirmation'),
         ('confirmed', 'Confirmed'),
         ('cancelled', 'Cancelled'),
-        ('cancelled_by_purohit', 'Cancelled by Purohit'),
     ]
 
     booking = models.ForeignKey(
@@ -657,9 +678,9 @@ class HomeHeroConfig(models.Model):
     watermark_text = models.CharField(max_length=100, default="ॐ नमः शिवाय")
     
     # Hero Background Images (handled via a related model if multiple needed, or fields here)
-    hero_bg_1 = models.ImageField(upload_to='home/hero/', blank=True, null=True)
-    hero_bg_2 = models.ImageField(upload_to='home/hero/', blank=True, null=True)
-    hero_bg_3 = models.ImageField(upload_to='home/hero/', blank=True, null=True)
+    hero_bg_1 = models.ImageField(upload_to=hero_bg_upload_path, blank=True, null=True)
+    hero_bg_2 = models.ImageField(upload_to=hero_bg_upload_path, blank=True, null=True)
+    hero_bg_3 = models.ImageField(upload_to=hero_bg_upload_path, blank=True, null=True)
     
     is_active = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -707,7 +728,7 @@ class Testimonial(models.Model):
     name = models.CharField(max_length=100)
     location = models.CharField(max_length=150)
     text = models.TextField()
-    image = models.ImageField(upload_to='home/testimonials/', blank=True, null=True)
+    image = models.ImageField(upload_to=testimonial_upload_path, blank=True, null=True)
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     date_added = models.DateField(default=timezone.now)
@@ -723,7 +744,7 @@ class HomeAboutConfig(models.Model):
     title = models.CharField(max_length=255, default="Authentic & Divine")
     subtitle = models.TextField(default="We bring traditional Vedic rituals to your doorstep with utmost devotion.")
     badge_text = models.CharField(max_length=100, default="Why Choose Us")
-    main_image = models.ImageField(upload_to='home/about/', blank=True, null=True)
+    main_image = models.ImageField(upload_to=about_upload_path, blank=True, null=True)
     
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -740,7 +761,7 @@ class SEOMetadata(models.Model):
     title_tag = models.CharField(max_length=255)
     meta_description = models.TextField()
     keywords = models.TextField(blank=True, help_text="Comma-separated keywords")
-    og_image = models.ImageField(upload_to='seo/og_images/', blank=True, null=True)
+    og_image = models.ImageField(upload_to=seo_og_upload_path, blank=True, null=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -784,7 +805,7 @@ class PriestPerformance(models.Model):
     rating = models.DecimalField(max_digits=3, decimal_places=2, default=5.00)
     
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     def update_rating(self):
         """Calculate rating based on completion vs total assigned."""
         if self.total_assigned > 0:
@@ -798,30 +819,6 @@ class PriestPerformance(models.Model):
 
     def __str__(self):
         return f"Performance: {self.priest.fullname}"
-
-from django.core.cache import cache
-
-class GlobalSetting(models.Model):
-    """System-wide configuration settings."""
-    key = models.CharField(max_length=100, unique=True, help_text="Config key (e.g., MIN_BOOKING_LEAD_TIME)")
-    value = models.CharField(max_length=255, help_text="Config value as string")
-    description = models.TextField(blank=True, help_text="What this setting controls")
-    
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"{self.key}: {self.value}"
-
-    def save(self, *args, **kwargs):
-        # Invalidate cache on save
-        cache_key = f"global_setting_{self.key}"
-        cache.delete(cache_key)
-        super().save(*args, **kwargs)
-
-    class Meta:
-        verbose_name = "Global Setting"
-        verbose_name_plural = "Global Settings"
 
 @receiver(post_save, sender=PriestProfile)
 def create_priest_performance(sender, instance, created, **kwargs):

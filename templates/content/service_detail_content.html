@@ -611,6 +611,9 @@
 
                         <!-- Formal Booking Form -->
                         <form action="{% url 'book_service' service_slug %}" method="GET">
+                            {% if parent_booking_id %}
+                            <input type="hidden" name="parent_booking_id" value="{{ parent_booking_id }}">
+                            {% endif %}
                             <div class="sacred-form-group">
                                 <label>User Name</label>
                                 <input type="text" name="user_name" class="sacred-input" placeholder="Full legal name"
@@ -634,37 +637,40 @@
                             </div>
 
                             <div class="sacred-form-group">
-                                <label>Language</label>
-                                <select name="language" class="sacred-input">
-                                    <option value="">Select Language</option>
-                                    <option value="Telugu">Telugu</option>
-                                    <option value="Hindi">Hindi</option>
-                                    <option value="English">English</option>
-                                </select>
-                            </div>
-
-                            <div class="sacred-form-group">
-                                <label>Sankalpa Date</label>
-                                <input type="date" name="date" id="serviceDate" class="sacred-input" required
-                                    min="{{ today_date }}">
-                            </div>
-
-                            <div class="sacred-form-group">
-                                <label>Select Time</label>
-                                <select name="slot" id="serviceSlot" class="sacred-input" required>
-                                    <option value="">-- Choose Time --</option>
-                                    <option value="morning" id="slot-morning">Morning (6 AM - 12 PM)</option>
-                                    <option value="afternoon" id="slot-afternoon">Afternoon (12 PM - 4 PM)</option>
-                                    <option value="evening" id="slot-evening">Evening (4 PM - 9 PM)</option>
-                                </select>
-                                <div id="slotLoading" class="small mt-1" style="display:none; color: #800000;">
-                                    <i class="fas fa-dharmachakra fa-spin mr-1"></i> Syncing with Panchang...
+                                <div class="sacred-form-group">
+                                    <label>Language</label>
+                                    <select name="language" class="sacred-input" id="languageSelect">
+                                        <option value="">Select Language</option>
+                                        <option value="Telugu">Telugu</option>
+                                        <option value="Hindi">Hindi</option>
+                                        <option value="English">English</option>
+                                    </select>
                                 </div>
-                            </div>
 
-                            <button type="submit" class="btn-sacred-proceed">
-                                INVOKE BOOKING <i class="fas fa-chevron-right ml-2" style="font-size: 0.8rem;"></i>
-                            </button>
+
+
+                                <div class="sacred-form-group">
+                                    <label>Sankalpa Date</label>
+                                    <input type="date" name="date" id="serviceDate" class="sacred-input" required
+                                        min="{{ today_date }}">
+                                </div>
+
+                                <div class="sacred-form-group">
+                                    <label>Select Time</label>
+                                    <select name="slot" id="serviceSlot" class="sacred-input" required>
+                                        <option value="">-- Choose Time --</option>
+                                        <option value="morning" id="slot-morning">Morning (6 AM - 12 PM)</option>
+                                        <option value="afternoon" id="slot-afternoon">Afternoon (12 PM - 4 PM)</option>
+                                        <option value="evening" id="slot-evening">Evening (4 PM - 9 PM)</option>
+                                    </select>
+                                    <div id="slotLoading" class="small mt-1" style="display:none; color: #800000;">
+                                        <i class="fas fa-dharmachakra fa-spin mr-1"></i> Syncing with Panchang...
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn-sacred-proceed">
+                                    INVOKE BOOKING <i class="fas fa-chevron-right ml-2" style="font-size: 0.8rem;"></i>
+                                </button>
                         </form>
 
                         <p class="text-center mt-3 small" style="opacity: 0.6; color: #4a332d;">
@@ -685,10 +691,16 @@
 </div>
 
 <script>
+
     document.addEventListener('DOMContentLoaded', function () {
+        var lang = "{{ request.GET.language }}";
+        if (lang) {
+            document.getElementById("languageSelect").value = lang;
+        }
         const dateInput = document.getElementById('serviceDate');
         const slotSelect = document.getElementById('serviceSlot');
         const slotLoading = document.getElementById('slotLoading');
+
 
         async function updateSlots() {
             const selectedDate = dateInput.value;
@@ -701,27 +713,47 @@
                 const response = await fetch(`/api/availability/service/{{ service_slug }}/?date=${selectedDate}`);
                 const availability = await response.json();
 
-                const slots = [
-                    { id: 'morning', label: 'Morning (6 AM - 12 PM)' },
-                    { id: 'afternoon', label: 'Afternoon (12 PM - 4 PM)' },
-                    { id: 'evening', label: 'Evening (4 PM - 9 PM)' }
-                ];
+                // Clear existing options except the first one
+                while (slotSelect.options.length > 1) {
+                    slotSelect.remove(1);
+                }
 
-                slots.forEach(slot => {
-                    const option = document.getElementById(`slot-${slot.id}`);
-                    if (option) {
-                        const isAvailable = availability[slot.id];
-                        option.disabled = !isAvailable;
-                        if (!isAvailable) {
-                            option.textContent = `${slot.label} - Unavailable`;
-                        } else {
-                            option.textContent = slot.label;
+                if (availability.slots && availability.slots.length > 0) {
+                    availability.slots.forEach(slot => {
+                        const option = document.createElement('option');
+                        const startDisplay = formatT(slot.start);
+                        const endDisplay = formatT(slot.end);
+
+                        option.value = slot.start; 
+                        option.textContent = slot.label ? `${slot.label} (${startDisplay} - ${endDisplay})` : `${startDisplay} - ${endDisplay}`;
+
+                        if (!slot.available) {
+                            option.disabled = true;
+                            option.textContent += ' (Unavailable)';
+                        } else if (slot.lead_blocked) {
+                            option.disabled = true;
+                            option.textContent += ' (Lead time blocked)';
                         }
-                    }
-                });
 
-                if (slotSelect.value && document.getElementById(`slot-${slotSelect.value}`).disabled) {
-                    slotSelect.value = '';
+                        slotSelect.appendChild(option);
+                    });
+                } else {
+                    // Fallback to old behavior if slots not returned (unlikely)
+                    const fallbackSlots = [
+                        { id: 'morning', label: 'Morning (6 AM - 12 PM)', start: '06:00' },
+                        { id: 'afternoon', label: 'Afternoon (12 PM - 4 PM)', start: '12:00' },
+                        { id: 'evening', label: 'Evening (4 PM - 9 PM)', start: '16:00' }
+                    ];
+                    fallbackSlots.forEach(slot => {
+                        const option = document.createElement('option');
+                        option.value = slot.id;
+                        option.textContent = slot.label;
+                        if (!availability[slot.id]) {
+                            option.disabled = true;
+                            option.textContent += ' - Unavailable';
+                        }
+                        slotSelect.appendChild(option);
+                    });
                 }
 
             } catch (error) {
@@ -732,7 +764,15 @@
             }
         }
 
+        function formatT(t) {
+            if (!t) return '';
+            const [h, m] = t.split(':');
+            const hh = parseInt(h);
+            return `${hh % 12 || 12}:${m} ${hh >= 12 ? 'PM' : 'AM'}`;
+        }
+
         dateInput.addEventListener('change', updateSlots);
+
         if (dateInput.value) updateSlots();
     });
 </script>

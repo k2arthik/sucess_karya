@@ -263,6 +263,7 @@ class TemporarySlotLock(models.Model):
 class Booking(models.Model):
     """Manages bookings made by devotees for priest services."""
     STATUS_CHOICES = [
+        ('in_cart', 'In Cart'),
         ('pending_payment', 'Pending Payment'),
         ('pending', 'Pending Confirmation'),
         ('payment_completed', 'Payment Completed'),
@@ -286,6 +287,7 @@ class Booking(models.Model):
     parent_booking = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE, related_name='extra_services')
     devotee = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookings')
     puja = models.ForeignKey('Puja', on_delete=models.PROTECT, related_name='bookings', null=True, blank=True)
+    cart_group_id = models.UUIDField(null=True, blank=True, help_text="Groups multiple bookings for single payment")
     service = models.CharField(max_length=100, help_text="Service display name", blank=True)
     
     # Date and time

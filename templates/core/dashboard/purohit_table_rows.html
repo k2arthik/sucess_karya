@@ -1,0 +1,45 @@
+{% for priest in purohits %}
+<tr>
+    <td style="display: flex; align-items: center; gap: 10px;">
+        <div class="user-avatar" style="width: 30px; height: 30px; font-size: 0.7rem;">
+            {{ priest.fullname|first|upper }}
+        </div>
+        <span>{{ priest.fullname }}</span>
+    </td>
+    <td>{{ priest.specialization }}</td>
+    <td>{{ priest.experience }} Years</td>
+    <td>{{ priest.mobile }}</td>
+    <td>
+        <div style="color: var(--gold); font-weight: bold;">
+            <i class="fas fa-star"></i> {{ priest.performance.rating|floatformat:1 }}
+        </div>
+        <small style="font-size: 0.7rem; color: #888;">{{ priest.performance.completed_successful }} completed</small>
+    </td>
+    <td>
+        {% if priest.status == 'PENDING' %}
+            <span class="status-badge status-pending" style="background: #FFFBEB; color: #B45309; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Pending</span>
+        {% elif priest.status == 'APPROVED' %}
+            <span class="status-badge status-approved" style="background: #ECFDF5; color: #059669; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Approved</span>
+        {% elif priest.status == 'REJECTED' %}
+            <span class="status-badge status-rejected" style="background: #FEF2F2; color: #DC2626; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Rejected</span>
+        {% endif %}
+    </td>
+    <td>
+        <div style="display: flex; gap: 5px;">
+            {% if priest.status == 'PENDING' %}
+            <a href="{% url 'admin_approve_purohit_direct' priest.id %}" class="btn-icon" title="Approve" style="color: #059669;"><i class="fas fa-check-circle"></i></a>
+            <a href="{% url 'admin_reject_purohit_direct' priest.id %}" class="btn-icon" title="Reject" style="color: #DC2626;"><i class="fas fa-times-circle"></i></a>
+            {% endif %}
+            <a href="{% url 'admin_purohit_edit' priest.user.id %}" class="btn-icon" title="Edit Profile"><i
+                    class="fas fa-edit"></i></a>
+            <button class="btn-icon" title="Stats" style="color: #1e88e5;"><i class="fas fa-chart-line"></i></button>
+            <a href="{% url 'admin_purohit_delete' priest.user.id %}" class="btn-icon" title="Delete"
+                style="color: #c62828;"><i class="fas fa-trash-alt"></i></a>
+        </div>
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="6" style="text-align: center; padding: 30px; color: #999;">No purohits matching your search found.</td>
+</tr>
+{% endfor %}

@@ -63,8 +63,22 @@ def get_service_title(service_slug):
     return title or service_slug.replace('-', ' ').title()
 
 def get_service_by_slug(service_slug):
-    """Helper to fetch active Puja by slug."""
-    return get_object_or_404(Puja, slug=service_slug, is_active=True)
+    """Helper to fetch active Puja by slug with fuzzy alias matching."""
+    from django.http import Http404
+    service = Puja.objects.filter(slug=service_slug, is_active=True).first()
+    if not service and service_slug:
+        term = service_slug.lower().strip()
+        # Aliases for Ganesh/Ganapathi
+        if any(x in term for x in ['ganapathi', 'vinayaka', 'pillayar', 'ganesh']):
+            service = Puja.objects.filter(slug__icontains='ganesh', is_active=True).first()
+        
+        # General fallback by title matching
+        if not service:
+            service = Puja.objects.filter(title__icontains=term.replace('-', ' '), is_active=True).first()
+            
+    if not service:
+        raise Http404(f"Divine service '{service_slug}' not found")
+    return service
 
 
 def save_temp_file(file_obj):
@@ -579,10 +593,37 @@ def videos_view(request):
 
 def cart(request):
     """Render the cart/checkout page."""
-    if request.user.is_authenticated and hasattr(request.user, 'priest_profile'):
+    if not request.user.is_authenticated:
+        messages.info(request, "Please login as a devotee to view your cart.")
+        return redirect('login')
+        
+    if hasattr(request.user, 'priest_profile'):
         messages.warning(request, "Purohits cannot access the shopping cart.")
         return redirect('purohit_dashboard')
-    return render(request, 'pages/cart.html')
+        
+    cart_items = Booking.objects.filter(devotee=request.user, status='in_cart').order_by('-created_at')
+    total_amount = sum(item.amount or 0 for item in cart_items)
+    
+    return render(request, 'pages/cart.html', {
+        'cart_items': cart_items,
+        'total_amount': total_amount,
+        'cart_count': cart_items.count()
+    })
+
+@login_required
+def remove_from_cart(request, booking_id):
+    """Remove a booking from the cart."""
+    booking = get_object_or_404(Booking, id=booking_id, devotee=request.user, status='in_cart')
+    booking.delete()
+    messages.success(request, "Item removed from cart.")
+    return redirect('cart')
+
+@login_required
+def clear_cart(request):
+    """Clear all items in the cart."""
+    Booking.objects.filter(devotee=request.user, status='in_cart').delete()
+    messages.success(request, "Cart cleared.")
+    return redirect('cart')
 
 def purohit_login(request):
     """Handle Priest login."""
@@ -1375,11 +1416,12 @@ def api_public_priest_availability(request, priest_id):
     Per redesign: always return slots regardless of PriestAvailability record.
     Booking should never be blocked by availability status.
     """
-    date_str = request.GET.get('date')
-    if not date_str:
-        return JsonResponse({'error': 'Date required'}, status=400)
-    
     try:
+        lock_token = request.session.session_key
+        date_str = request.GET.get('date')
+        if not date_str:
+            return JsonResponse({'error': 'Date required'}, status=400)
+        
         priest = get_object_or_404(PriestProfile, pk=priest_id)
         
         # Availability record is optional — used only for notes
@@ -1412,22 +1454,58 @@ def api_public_priest_availability(request, priest_id):
 
 def api_service_availability(request, service_slug):
     """API to get overall availability for a service across all priests, with per-slot counts."""
+    lock_token = None
+    service_obj = None
     try:
         from django.utils import timezone
         date_str = request.GET.get('date')
         if not date_str:
             return JsonResponse({'error': 'Date required'}, status=400)
+            
+        if service_slug and service_slug != 'custom':
+            service_obj = Puja.objects.filter(slug=service_slug).first()
         
         # Optional slot parameters for filtering the available_priests list
+        lock_token = request.session.session_key
         slot_type = request.GET.get('slot_type')
         start_time_req = request.GET.get('start_time')
         end_time_req = request.GET.get('end_time')
         
+        # Optional priest_id to ensure they are included in candidates (fallback fix)
+        priest_id = request.GET.get('priest_id')
+        
         # 1. Find all priests offering this service
+        all_priests = PriestProfile.objects.filter(status='APPROVED')
+        candidate_priests = []
         if service_slug and service_slug != 'custom':
-            priests = PriestProfile.objects.filter(services__contains=[service_slug])
+            # Create a set of potential matching keys (slug, title, etc.)
+            search_term = service_slug.lower().strip()
+            lookup_keys = {search_term, search_term.replace('-', ''), search_term.replace('-', ' ')}
+            
+            if service_obj:
+                t = service_obj.title.lower().strip()
+                lookup_keys.update([t, t.replace(' ', '-'), t.replace(' ', '')])
+                
+            # Special Alias handling (e.g., Ganesh vs Ganapathi)
+            if 'ganesh' in search_term or (service_obj and 'ganesh' in service_obj.title.lower()):
+                lookup_keys.update(['ganapathi', 'vinayaka', 'pillayar'])
+
+            for p in all_priests:
+                p_services = [s.lower().strip() for s in (p.services or [])]
+                # Match if ANY of our lookup keys exist in the priest's service list
+                if any(lk in p_services for lk in lookup_keys):
+                    candidate_priests.append(p)
         else:
-            priests = PriestProfile.objects.all()
+            candidate_priests = list(all_priests)
+
+        if priest_id:
+            try:
+                # Ensure the specific priest being booked is ALWAYS in the candidate list
+                spec_p = PriestProfile.objects.filter(id=priest_id).first()
+                if spec_p and spec_p not in candidate_priests:
+                    candidate_priests.append(spec_p)
+            except:
+                pass
         
         # Initialize counts locally with explicit typing for Pyre
         m_count: int = 0
@@ -1449,24 +1527,40 @@ def api_service_availability(request, service_slug):
 
         # 1. Fetch required priests for this service
         required_purohits = 1
-        service_obj = None
-        if service_slug and service_slug != 'custom':
-            service_obj = Puja.objects.filter(slug=service_slug).first()
-            if service_obj:
-                required_purohits = int(service_obj.required_purohits)
+        if service_obj:
+            required_purohits = int(service_obj.required_purohits)
 
-        # 2. Find all candidate priests
-        if service_slug and service_slug != 'custom':
-            # For JSONField lists in Postgres, use list wrapper for __contains
-            candidate_priests = PriestProfile.objects.filter(services__contains=[service_slug])
-        else:
-            candidate_priests = PriestProfile.objects.all()
+        # 2. Candidate priests already fetched above with priest_id fallback
+        print(f"DEBUG: api_service_avail - Service: {service_slug}, Date_req: {date_str}, Candidates count: {len(candidate_priests)}")
 
-        # 3. Generate dynamic slots for this date
-        # We need overall availability, so we'll check slots for each priest
-        all_slots = SlotGeneratorService.generate_slots(date_str=date_str)
+        # 3. Generate dynamic slots for this date by unioning all candidate priest slots
+        all_slots = []
+        slot_fingerprints = set()
         
-        # 4. For each dynamic slot, count how many priests are available
+        booking_date = SlotGeneratorService.parse_date(date_str)
+        date_str = booking_date.strftime('%Y-%m-%d') # Normalize for internal use
+        
+        # Always include base business slots as placeholders
+        base_slots = SlotGeneratorService.generate_slots(date_str=date_str)
+        for s in base_slots:
+            fp = f"{s['start']}-{s['end']}"
+            if fp not in slot_fingerprints:
+                all_slots.append(s)
+                slot_fingerprints.add(fp)
+        
+        # Add custom slots from all candidate priests
+        for priest in candidate_priests:
+            p_slots = SlotGeneratorService.generate_slots(date_str=date_str, priest=priest)
+            for ps in p_slots:
+                fp = f"{ps['start']}-{ps['end']}"
+                if fp not in slot_fingerprints:
+                    all_slots.append(ps)
+                    slot_fingerprints.add(fp)
+        
+        # Sort master list by start time
+        all_slots.sort(key=lambda x: x['start'])
+        
+        # 4. For each unique slot, count how many priests are available
         available_priests_for_requested_slot = []
         for slot in all_slots:
             slot_start = datetime.strptime(slot['start'], '%H:%M').time()
@@ -1476,7 +1570,7 @@ def api_service_availability(request, service_slug):
             slot['available_priests'] = []
             
             for priest in candidate_priests:
-                is_avail = SlotGeneratorService.check_priest_availability(priest, datetime.strptime(date_str, '%Y-%m-%d').date(), slot_start, slot_end)
+                is_avail = SlotGeneratorService.check_priest_availability(priest, booking_date, slot_start, slot_end)
                 is_booked = SlotGeneratorService.is_slot_booked(priest, date_str, slot_start, slot_end, lock_token)
                 
                 if is_avail and not is_booked:
@@ -1500,15 +1594,24 @@ def api_service_availability(request, service_slug):
                         except:
                             pass
             
-            # Unrestricted Booking: Slots are always available for selection if not in the past.
-            # We skip the required_purohits validation here.
+            # Unrestricted Booking: Slots are available if at least one priest is found OR if it's a dynamic slot
+            # But primarily we check if it's in the past.
+            slot['is_past'] = timezone.make_aware(datetime.combine(booking_date, slot_start)) < timezone.localtime(timezone.now())
             slot['available'] = not slot['is_past']
+
+        # Legacy keys for fallback compatibility
+        has_morning = any(s['priest_count'] > 0 for s in all_slots if s['start'] < '12:00')
+        has_afternoon = any(s['priest_count'] > 0 for s in all_slots if '12:00' <= s['start'] < '16:00')
+        has_evening = any(s['priest_count'] > 0 for s in all_slots if s['start'] >= '16:00')
 
         # Construct final response
         return JsonResponse({
             'exists': True,
             'slots': all_slots,
             'date': date_str,
+            'morning': has_morning,
+            'afternoon': has_afternoon,
+            'evening': has_evening,
             'required_purohits': required_purohits,
             'available_priests': available_priests_for_requested_slot, # Populate for modal
             'has_any': any(s['available'] for s in all_slots)
@@ -1536,8 +1639,32 @@ def book_service(request, service_slug):
     if service_slug == 'custom':
         priests = PriestProfile.objects.filter(status='APPROVED')
     else:
-        # For JSONField lists in Postgres, use list wrapper for __contains
-        priests = PriestProfile.objects.filter(services__contains=[service_slug], status='APPROVED')
+        # Use canonical slug and fuzzy matching for finding candidates
+        canonical_slug = service.slug if service else service_slug
+        search_term = canonical_slug.lower().strip()
+        lookup_keys = [search_term, search_term.replace('-', ''), search_term.replace('-', ' ')]
+        
+        # Special Alias handling for Ganesh/Ganapathi in the search list
+        if any(x in search_term for x in ['ganesh', 'ganapathi', 'vinayaka']):
+             lookup_keys.extend(['ganapathi', 'vinayaka', 'pillayar', 'ganesh-puja', 'ganesh'])
+        
+        req_lang = (request.GET.get('language') or '').lower().strip()
+        
+        all_aps = PriestProfile.objects.filter(status='APPROVED')
+        priest_ids = []
+        for p in all_aps:
+            # 1. Ritual Match
+            p_services = [s.lower().strip() for s in (p.services or [])]
+            if any(lk in p_services for lk in lookup_keys):
+                # 2. Language Match (if requested)
+                if req_lang:
+                    p_langs = [l.lower().strip() for l in (p.language or [])]
+                    if req_lang in p_langs or any(req_lang in pl for pl in p_langs):
+                        priest_ids.append(p.id)
+                else:
+                    priest_ids.append(p.id)
+        
+        priests = PriestProfile.objects.filter(id__in=priest_ids)
     
     # Filtering by date/slot for priest list if provided
     selected_date = request.GET.get('date') or request.POST.get('booking_date')
@@ -1557,11 +1684,6 @@ def book_service(request, service_slug):
         'language': request.GET.get('language', ''),
         'parent_booking_id': request.GET.get('parent_booking_id', ''),
     }
-
-    # Filter by requirements (Language)
-    if devotee_data['language']:
-        # Filter priests whose language list or string contains the preferred language
-        priests = priests.filter(language__contains=devotee_data['language'])
 
     # Validation: Prevent past dates/slots
     now = timezone.localtime(timezone.now())
@@ -1636,58 +1758,8 @@ def book_priest(request, priest_id):
         }
     }
 
-    # Set temporary lock if date and slot are pre-filled (Step 3 Entry)
-    pre_date = context['prefill_data']['date']
-    pre_slot = context['prefill_data']['slot']
-    if pre_date and pre_slot:
-        from core.utils.slot_generator import SlotGeneratorService
-        # If pre_slot is a time like '09:00', we need to handle it.
-        # TemporarySlotLock now has start_time and end_time, so let's use them.
-        s_time = None
-        e_time = None
-        if ':' in pre_slot:
-            s_time = datetime.strptime(pre_slot, '%H:%M').time()
-            # We need to compute end_time or fetch it.
-            # For simplicity, we can fetch all slots for this date/priest and find the match.
-            slots = SlotGeneratorService.generate_slots(date_str=pre_date, priest=priest)
-            match = next((s for s in slots if s['start'] == pre_slot), None)
-            if match:
-                e_time = datetime.strptime(match['end'], '%H:%M').time()
-        
-        # Check if already locked by someone else
-        lock_q = Q(priest=priest, date=pre_date, is_active=True, expires_at__gt=timezone.now())
-        if s_time and e_time:
-            lock_q &= Q(start_time__lt=e_time, end_time__gt=s_time)
-        else:
-            lock_q &= Q(slot_type=pre_slot)
-            
-        existing_lock = TemporarySlotLock.objects.filter(lock_q).exclude(token=request.session.get('booking_lock_token')).exists()
-        
-        if existing_lock:
-            messages.error(request, "This slot has just been locked by another user. Please select another slot or priest.")
-            return redirect('book_service', service_slug=service_slug)
-        
-        # Create or update lock for this session
-        lock_token = request.session.get('booking_lock_token')
-        if not lock_token:
-            lock_token = str(uuid.uuid4())
-            request.session['booking_lock_token'] = lock_token
-        
-        lock_defaults = {
-            'expires_at': timezone.now() + timedelta(minutes=10),
-            'is_active': True
-        }
-        if s_time and e_time:
-            lock_defaults['start_time'] = s_time
-            lock_defaults['end_time'] = e_time
-
-        TemporarySlotLock.objects.update_or_create(
-            token=lock_token,
-            priest=priest,
-            date=pre_date,
-            slot_type=pre_slot if ':' not in pre_slot else 'custom',
-            defaults=lock_defaults
-        )
+    # Note: Slot locking removed — slots are unrestricted and available to all devotees.
+    # Only a confirmed + paid booking actually reserves a slot.
 
     if request.method == 'POST':
         # Handle booking submission
@@ -1775,7 +1847,7 @@ def book_priest(request, priest_id):
                     nakshatram=request.POST.get('nakshatram', ''),
                     special_requests=special_requests,
                     amount=request.POST.get('amount') or service_min_price,
-                    status='pending_payment',
+                    status='in_cart',
                     payment_status='PENDING',
                     required_purohits=service.required_purohits if (service and hasattr(service, 'required_purohits')) else 1
                 )
@@ -1788,9 +1860,8 @@ def book_priest(request, priest_id):
 
                 summary_booking_id = parent_booking.id if parent_booking else booking.id
                 
-                messages.success(request, f"Booking for {service_display} created! Please review your booking.")
-                # Redirect to Booking Summary instead of Payment
-                return redirect('booking_summary', booking_id=summary_booking_id)
+                messages.success(request, f"'{service_display}' added to your cart!")
+                return redirect('cart')
 
             except ValidationError as e:
                 # Handle dictionary errors or simple list errors

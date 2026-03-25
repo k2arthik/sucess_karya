@@ -53,14 +53,14 @@
             </div>
 
             <div class="form-group">
-                <label for="address">Address (Hyderabad only)</label>
+                <label for="address">Address</label>
                 <textarea id="address" name="address" placeholder="Enter your full address in Hyderabad" rows="3"
                     required></textarea>
             </div>
 
             <div class="form-group">
                 <label for="password">Create Password</label>
-                <input type="password" id="password" name="password" placeholder="Create a password"
+                <input type="password" id="password" name="password" placeholder="Password must be at least 8 characters long and include 1 uppercase, 1 lowercase, 1 number, and 1 special character"
                     pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$"
                     title="Password must be at least 8 characters long and include 1 uppercase, 1 lowercase, 1 number, and 1 special character"
                     required>
@@ -68,12 +68,20 @@
 
             <div class="form-group">
                 <label for="confirm_password">Confirm Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm your password"
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm your password must matches the above password"
                     pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$"
                     title="Password must be at least 8 characters long and include 1 uppercase, 1 lowercase, 1 number, and 1 special character"
                     required>
 
 
+            </div>
+
+            {# Google reCAPTCHA v2 - Verify you're human #}
+            <div class="form-group captcha-group">
+                {{ form.captcha }}
+                {% if form.captcha.errors %}
+                <ul class="errorlist">{% for e in form.captcha.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
             </div>
 
             <button type="submit" class="btn-auth">Sign Up</button>

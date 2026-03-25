@@ -15,10 +15,19 @@ def seo_metadata(request):
             'seo_og_image': seo.og_image.url if seo.og_image else None,
         }
     except SEOMetadata.DoesNotExist:
-        # Provide sensible defaults
         return {
             'seo_title': 'Karya Siddhi - Authentic Vedic Services',
-            'seo_description': 'Experience traditional Vedic rituals with utmost devotion and authenticity.',
-            'seo_keywords': 'Vedic, Puja, Rituals, Spiritual, Hyderabad',
+            'seo_description': 'Experience divine blessings through personalized Vedic rituals, Pujas, and Homas.',
+            'seo_keywords': 'Pooja, Vedic Rituals, Homa, Hindu Priest',
             'seo_og_image': None,
         }
+
+def cart_count(request):
+    """
+    Inject the current devotee's cart count into every template.
+    """
+    if request.user.is_authenticated and not hasattr(request.user, 'priest_profile'):
+        from .models import Booking
+        count = Booking.objects.filter(devotee=request.user, status='in_cart').count()
+        return {'cart_count': count}
+    return {'cart_count': 0}

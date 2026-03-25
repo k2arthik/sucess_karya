@@ -519,10 +519,7 @@
                     <button type="button" class="btn-pro btn-prev" id="prevBtn"
                         style="visibility: hidden;">BACK</button>
                     <button type="button" class="btn-pro btn-next" id="nextBtn">NEXT</button>
-                    <button type="submit" class="btn-pro btn-submit" id="submitBtn" style="display: none;">PROCEED
-                        TO
-                        PAYMENT
-                    </button>
+                    <button type="submit" class="btn-pro btn-submit" id="submitBtn" style="display: none;">ADD TO CART</button>
                 </div>
             </form>
         </div>
@@ -581,17 +578,7 @@
                 </div>
             </div>
 
-            <!-- Checkout Timer -->
-            <div id="checkoutTimerBox" style="margin-top:20px; text-align:center; display:none;" class="animate__animated animate__pulse animate__infinite">
-                <div class="p-3 rounded-xl" style="background: rgba(212,175,55,0.1); border: 1px dashed var(--accent-gold);">
-                    <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1px; color:var(--primary-maroon); font-weight:700;">
-                        Slot reserved for
-                    </div>
-                    <div id="countdownTimer" style="font-family:'Cinzel',serif; font-size:1.4rem; color:var(--primary-maroon); font-weight:700;">
-                        15:00
-                    </div>
-                </div>
-            </div>
+
 
             <div style="margin-top:40px; text-align:center; opacity:0.1; pointer-events:none;">
                 <i class="fas fa-peace fa-3x"></i>
@@ -715,7 +702,7 @@
                 const data = await res.json();
 
                 // 2. Fetch overall service availability for pool counts
-                const sRes = await fetch(`{% url 'api_service_availability' service_slug|default:'custom' %}?date=${dateInput.value}`);
+                const sRes = await fetch(`{% url 'api_service_availability' service_slug|default:'custom' %}?date=${dateInput.value}&priest_id={{ priest.id }}`);
                 const sData = await sRes.json();
 
                 loader.style.display = 'none';
@@ -745,8 +732,9 @@
                     const div = document.createElement('div');
                     
                     div.className = 'pro-slot-card';
+                    const label = slot.label || title;
                     div.innerHTML = `
-                        <div style="font-size:0.75rem;font-weight:700;color:var(--accent-gold); letter-spacing:1px;">${title}</div>
+                        <div style="font-size:0.75rem;font-weight:700;color:var(--accent-gold); letter-spacing:1px;">${label}</div>
                         <div class="font-bold h5 mb-0" style="font-family:Cinzel,serif; color:var(--primary-maroon);">${formatT(slot.start)}</div>
                     `;
 
@@ -971,43 +959,7 @@
         // Run once on load to show pre-filled amount summary
         updateAmountSummary();
 
-        // --- Checkout Timer Logic ---
-        let timerInterval;
-        function startTimer(durationMinutes) {
-            let timer = 60 * durationMinutes, minutes, seconds;
-            const display = document.getElementById('countdownTimer');
-            const box = document.getElementById('checkoutTimerBox');
-            box.style.display = 'block';
-
-            timerInterval = setInterval(function () {
-                minutes = parseInt(timer / 60, 10);
-                seconds = parseInt(timer % 60, 10);
-
-                minutes = minutes < 10 ? "0" + minutes : minutes;
-                seconds = seconds < 10 ? "0" + seconds : seconds;
-
-                display.textContent = minutes + ":" + seconds;
-
-                if (--timer < 0) {
-                    clearInterval(timerInterval);
-                    alert("Your slot reservation has expired. Please select the slot again.");
-                    window.location.href = "{% url 'book_service' service_slug|default:'custom' %}";
-                }
-                
-                // Warn at 2 minutes
-                if (timer === 120) {
-                    display.style.color = "#FFC107";
-                    box.classList.add('animate__faster');
-                }
-            }, 1000);
-        }
-
-        // Initialize timer if date and slot are pre-filled
-        const preDate = "{{ prefill_data.date }}";
-        const preSlot = "{{ prefill_data.slot }}";
-        if (preDate && preSlot) {
-            startTimer(15);
-        }
+        // Note: Slot reservation timer removed — all slots are freely bookable.
     });
 </script>
 {% endblock %}

@@ -4,7 +4,7 @@ from .models import (
     PriestProfile, PriestAvailability, Booking, Photo, Video, Blog,
     Puja, PujaCategory, BookingEnquiry, EnquiryCategory, PujaGalleryImage,
     HomeHeroConfig, SpiritualJourneyStep, SankalpPillar, Testimonial, HomeAboutConfig,
-    SEOMetadata, Notification, PriestPerformance, DevoteeProfile
+    SEOMetadata, Notification, PriestPerformance, DevoteeProfile, GlobalSetting
 )
 admin.site.site_header = "Karya Siddhi Admin"
 admin.site.site_title = "Karya Siddhi Admin Portal"
@@ -146,15 +146,15 @@ class PriestAvailabilityAdmin(admin.ModelAdmin):
 class BookingAdmin(admin.ModelAdmin):
     """Custom admin for Booking."""
     
-    list_display = ['devotee_name', 'priest', 'service_title', 'booking_date', 'slot_type', 'status', 'created_at']
+    list_display = ['devotee_name', 'assigned_purohit', 'service_title', 'booking_date', 'slot_type', 'status', 'created_at']
     list_filter = ['status', 'slot_type', 'booking_date', 'created_at']
-    search_fields = ['devotee_name', 'devotee_phone', 'priest__fullname', 'service']
+    search_fields = ['devotee_name', 'devotee_phone', 'assigned_purohit__fullname', 'service']
     date_hierarchy = 'booking_date'
     readonly_fields = ['created_at', 'updated_at']
     
     fieldsets = (
         ('Booking Information', {
-            'fields': ('priest', 'devotee', 'service', 'status')
+            'fields': ('assigned_purohit', 'devotee', 'service', 'status')
         }),
         ('Date & Time', {
             'fields': ('booking_date', 'slot_type', 'start_time', 'end_time')
@@ -182,7 +182,7 @@ class BookingAdmin(admin.ModelAdmin):
     mark_confirmed.short_description = 'Mark selected bookings as Confirmed'
     
     def mark_completed(self, request, queryset):
-        queryset.update(status='completed')
+        queryset.update(status='completed', puja_completed_at=timezone.now())
     mark_completed.short_description = 'Mark selected bookings as Completed'
     
     def mark_cancelled(self, request, queryset):
@@ -342,6 +342,11 @@ class NotificationAdmin(admin.ModelAdmin):
 
 @admin.register(PriestPerformance)
 class PriestPerformanceAdmin(admin.ModelAdmin):
-    list_display = ('priest', 'total_assigned', 'completed_successful', 'rejected_count', 'rating')
     readonly_fields = ('rating',)
     search_fields = ('priest__fullname',)
+
+@admin.register(GlobalSetting)
+class GlobalSettingAdmin(admin.ModelAdmin):
+    list_display = ('key', 'value', 'description', 'updated_at')
+    search_fields = ('key', 'description')
+

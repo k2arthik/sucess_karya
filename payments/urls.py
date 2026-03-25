@@ -7,6 +7,7 @@ urlpatterns = [
     # Step 1: Initiate payment — creates PhonePe order and redirects to PAY_PAGE
     path('payments/pay/<int:booking_id>/',
          views.initiate_payment_view, name='initiate_payment'),
+    path('payments/checkout/', views.initiate_cart_payment, name='create_payment'),
 
     # Step 2: PhonePe redirects back here after payment
     path('payments/callback/<int:booking_id>/',

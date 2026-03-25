@@ -97,14 +97,20 @@ def _handle_payment_success(transaction_id: str):
 
 
 def _handle_payment_failure(transaction_id: str):
-    """Mark Payment FAILED."""
+    """Mark Payment FAILED and update Booking payment_status."""
     try:
-        payment = Payment.objects.get(razorpay_order_id=transaction_id)
+        payment = Payment.objects.select_related('booking').get(razorpay_order_id=transaction_id)
         if payment.status == 'SUCCESS':
             return  # don't downgrade a SUCCESS
+        
         payment.status = 'FAILED'
         payment.save()
-        logger.info(f"Webhook: Payment {payment.pk} → FAILED")
+        
+        booking = payment.booking
+        booking.payment_status = 'FAILED'
+        booking.save(skip_validation=True)
+        
+        logger.info(f"Webhook: Payment {payment.pk} / Booking {booking.pk} â†’ FAILED")
 
     except Payment.DoesNotExist:
         logger.warning(f"Webhook: no payment found for txn {transaction_id}")

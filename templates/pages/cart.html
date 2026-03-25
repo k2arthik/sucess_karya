@@ -1,132 +1,425 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}Your Sacred Cart - Karya Siddhi{% endblock %}
+
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/cart.css' %}">
+<style>
+    :root {
+        --primary-maroon: #840606;
+        --accent-gold: #D4AF37;
+        --deep-gold: #B8860B;
+        --cream-light: #FDF9F0;
+        --glass-bg: rgba(255, 255, 255, 0.95);
+    }
+
+    .cart-wrapper {
+        background: var(--cream-light);
+        min-height: calc(100vh - 80px);
+        padding: 60px 0;
+        position: relative;
+    }
+
+    .cart-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .cart-header {
+        text-align: left;
+        margin-bottom: 50px;
+        padding-left: 10px;
+        border-left: 5px solid var(--primary-maroon);
+    }
+
+    .cart-title {
+        font-family: 'Cinzel', serif;
+        color: var(--primary-maroon);
+        font-size: 2.8rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+        letter-spacing: 2px;
+    }
+
+    .cart-subtitle {
+        font-family: 'Inter', sans-serif;
+        color: var(--deep-gold);
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    /* Cart Table */
+    .cart-card {
+        background: white;
+        border-radius: 24px;
+        box-shadow: 0 20px 50px rgba(132, 6, 6, 0.08);
+        border: 1px solid rgba(212, 175, 55, 0.2);
+        overflow: hidden;
+        margin-bottom: 40px;
+    }
+
+    .cart-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .cart-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .cart-table th {
+        background: var(--primary-maroon);
+        color: white;
+        padding: 20px;
+        font-family: 'Cinzel', serif;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+        text-align: left;
+    }
+
+    .cart-table td {
+        padding: 24px 20px;
+        border-bottom: 1px solid #f0efeb;
+        vertical-align: middle;
+    }
+
+    /* FORCE LEFT ALIGN */
+    .cart-table th,
+    .cart-table td {
+        text-align: left !important;
+        padding-left: 15px !important;
+    }
+
+    /* Puja Info */
+    .puja-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .puja-icon {
+        width: 45px;
+        height: 45px;
+        background: #fff9f0;
+        border: 1px solid var(--accent-gold);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--accent-gold);
+        font-size: 1.2rem;
+    }
+
+    .puja-name {
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        color: var(--primary-maroon);
+        font-size: 1.05rem;
+    }
+
+    .priest-name {
+        font-size: 0.8rem;
+        color: var(--deep-gold);
+        font-weight: 600;
+    }
+
+    .datetime-info {
+        font-family: 'Inter', sans-serif;
+        color: #444;
+        font-size: 0.9rem;
+    }
+
+    .datetime-info i {
+        color: var(--accent-gold);
+        margin-right: 5px;
+    }
+
+    /* Price */
+    .price-col {
+        font-family: 'Cinzel', serif;
+        font-weight: 800;
+        color: var(--primary-maroon);
+        font-size: 1.1rem;
+    }
+
+    /* Action */
+    .action-btn {
+        background: transparent;
+        border: none;
+        color: #d9534f;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 8px;
+        transition: 0.2s;
+    }
+
+    .action-btn:hover {
+        background: #fff5f5;
+        transform: scale(1.1);
+    }
+
+    /* ===== MAIN FIX HERE ===== */
+
+    /* Layout: Left content + Right sticky checkout */
+    .cart-summary-section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        gap: 30px;
+        align-items: flex-start;
+    }
+
+    /* Ensure left side expands properly */
+    .cart-summary-section>div:first-child {
+        width: 100%;
+    }
+
+    /* Left buttons */
+    .cart-actions-left {
+        display: flex;
+        gap: 15px;
+        justify-content: flex-start;
+    }
+
+    /* Button */
+    .btn-outline-gold {
+        border: 2px solid var(--accent-gold);
+        color: var(--primary-maroon);
+        background: transparent;
+        padding: 14px 28px;
+        border-radius: 50px;
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition: 0.3s;
+    }
+
+    .btn-outline-gold:hover {
+        background: var(--accent-gold);
+        color: white;
+    }
+
+    /* Column Widths */
+    .cart-table th:nth-child(1), .cart-table td:nth-child(1) { width: 40%; }
+    .cart-table th:nth-child(2), .cart-table td:nth-child(2) { width: 35%; }
+    .cart-table th:nth-child(3), .cart-table td:nth-child(3) { width: 15%; }
+    .cart-table th:nth-child(4), .cart-table td:nth-child(4) { width: 10%; }
+
+    /* Sticky Checkout */
+    .checkout-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        border: 2px solid var(--accent-gold);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.05);
+        position: sticky;
+        top: 100px; /* Adjusted for better visibility below navbar */
+        height: fit-content;
+        z-index: 10;
+    }
+
+    /* Summary Styles (Restored) */
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .summary-label {
+        color: #666;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .summary-value {
+        color: #333;
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .total-row {
+        border-top: 2px dashed #eee;
+        margin-top: 15px;
+        padding-top: 15px;
+        margin-bottom: 25px;
+    }
+
+    .total-label {
+        font-family: 'Cinzel', serif;
+        font-size: 1.25rem;
+        color: var(--primary-maroon);
+        font-weight: 800;
+    }
+
+    .total-value {
+        font-family: 'Cinzel', serif;
+        font-size: 1.6rem;
+        color: var(--primary-maroon);
+        font-weight: 800;
+    }
+
+    /* Checkout Button (Restored) */
+    .btn-checkout {
+        width: 100%;
+        background: linear-gradient(135deg, var(--primary-maroon), #5a0000);
+        color: white;
+        border: none;
+        padding: 20px;
+        border-radius: 50px;
+        font-family: 'Cinzel', serif;
+        font-weight: 800;
+        font-size: 1.1rem;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 10px 25px rgba(132, 6, 6, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .btn-checkout:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(132, 6, 6, 0.35);
+        filter: brightness(1.1);
+    }
+
+    /* Empty */
+    .empty-cart-view {
+        text-align: center;
+        padding: 100px 20px;
+    }
+
+    /* Mobile */
+    @media (max-width: 850px) {
+        .cart-summary-section {
+            grid-template-columns: 1fr;
+        }
+
+        .checkout-card {
+            position: static;
+            top: unset;
+        }
+
+        .cart-actions-left {
+            justify-content: center;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="cart-page" style="background-color:#fff6d8;">
-    <div class="container">
-        <form id="checkout-form" class="cart-container">
-            <!-- Left: Checkout Details -->
-            <div class="checkout-details">
-                <div class="checkout-section">
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                        <h2>Contact</h2>
-                        <a href="{% url 'login' %}" style="color: #0066cc; font-size: 14px; text-decoration: none;">Sign
-                            in</a>
-                    </div>
-                    <div class="form-group">
-                        <input type="text" class="form-control" placeholder="Email or mobile phone number" required>
-                    </div>
-                    <div class="form-group" style="display: flex; align-items: center; gap: 10px;">
-                        <input type="checkbox" id="whatsapp-updates">
-                        <label for="whatsapp-updates" style="margin: 0; font-size: 14px;">Get order updates on
-                            WhatsApp</label>
-                    </div>
-                </div>
+<div class="cart-wrapper">
+    <div class="cart-container">
 
-                <div class="checkout-section" style="margin-top: 30px;">
-                    <h2>Payment</h2>
-                    <p style="color: #666; font-size: 14px; margin-bottom: 15px;">All transactions are secure and
-                        encrypted.</p>
+        <header class="cart-header animate__animated animate__fadeInDown">
+            <h1 class="cart-title">Your Sacred Cart</h1>
+            <p class="cart-subtitle">Review your selected rituals and proceed to Sankalp</p>
+        </header>
 
-                    <div class="payment-box">
-                        <div class="payment-header">
-                            <span class="payment-info">Razorpay Secure (UPI, Cards, Int'l Cards, Wallets)</span>
-                            <div class="payment-icons">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo.png" alt="UPI">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg"
-                                    alt="Visa">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg"
-                                    alt="Mastercard">
-                                <span style="font-size: 12px; color: #888; margin-left: 5px;">+18</span>
-                            </div>
-                        </div>
-                        <div class="payment-msg">
-                            You'll be redirected to Razorpay Secure (UPI, Cards, Int'l Cards, Wallets) to complete your
-                            purchase.
-                        </div>
-                    </div>
-                </div>
+        {% if cart_items %}
+        <div class="cart-card animate__animated animate__fadeInUp">
+            <div class="cart-table-wrapper">
+                <table class="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Ritual Service</th>
+                            <th>Sacred Timing (Muhurtham)</th>
+                            <th>Service Fee</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart_items %}
+                        <tr>
+                            <td>
+                                <div class="puja-info">
+                                    <div class="puja-icon"><i class="fas fa-om"></i></div>
+                                    <div>
+                                        <span class="puja-name">{{ item.service }}</span>
+                                        <span class="priest-name">Priest: {{ item.assigned_purohit.fullname }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="datetime-info">
+                                    <div><i class="fas fa-calendar-alt"></i>{{ item.booking_date|date:"M d, Y" }}</div>
+                                    <div class="mt-1"><i class="fas fa-clock"></i>{{ item.start_time|time:"h:i A" }} -
+                                        {{ item.end_time|time:"h:i A" }}</div>
+                                </div>
+                            </td>
+                            <td class="price-col">₹{{ item.amount }}</td>
+                            <td>
+                                <a href="{% url 'remove_from_cart' item.id %}" class="action-btn" title="Remove">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-                <div class="checkout-section" style="margin-top: 30px;">
-                    <h2>Billing address</h2>
-                    <div class="form-group">
-                        <label>Country/Region</label>
-                        <select class="form-control">
-                            <option>India</option>
-                        </select>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="First name (optional)">
-                        </div>
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="Last name" required>
-                        </div>
-                    </div>
-                    <div class="form-group" style="position: relative;">
-                        <input type="text" class="form-control" placeholder="Address" required>
-                        <i class="fas fa-search" style="position: absolute; right: 15px; top: 15px; color: #888;"></i>
-                    </div>
-                    <div class="form-group">
-                        <input type="text" class="form-control" placeholder="Apartment, suite, etc. (optional)">
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="City" required>
-                        </div>
-                        <div class="form-group">
-                            <select class="form-control">
-                                <option>Telangana</option>
-                                <option>Andhra Pradesh</option>
-                                <option>Karnataka</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <input type="text" class="form-control" placeholder="PIN code" required>
-                        </div>
-                    </div>
-                    <div class="form-group" style="position: relative;">
-                        <input type="text" class="form-control" placeholder="Phone number for order updates" required>
-                        <i class="far fa-question-circle"
-                            style="position: absolute; right: 15px; top: 15px; color: #888;"></i>
-                    </div>
-
-                    <button type="submit" class="btn-pay">Pay now</button>
-                </div>
+        <div class="cart-summary-section animate__animated animate__fadeInUp" style="animation-delay: 0.2s;">
+            <div class="cart-actions-left">
+                <a href="{% url 'services' %}" class="btn-outline-gold">
+                    <i class="fas fa-plus-circle"></i> ADD ANOTHER SERVICE
+                </a>
+                <a href="{% url 'clear_cart' %}" class="btn-outline-gold" style="border-color: #eee; color: #999;">
+                    <i class="fas fa-broom"></i> CLEAR ALL
+                </a>
             </div>
 
-            <!-- Right: Order Summary -->
-            <div class="order-summary" style="background-color:#f5b700;">
-                <h2>Summary</h2>
-                <div id="cart-items" class="cart-items-list">
-                    <!-- Cart items will be injected here via JS -->
+            <div class="checkout-card">
+                <div class="summary-row">
+                    <span class="summary-label">Subtotal</span>
+                    <span class="summary-value">₹{{ total_amount }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Convenience Fee</span>
+                    <span class="summary-value">FREE</span>
+                </div>
+                <div class="summary-row total-row">
+                    <span class="total-label">Payable Total</span>
+                    <span class="total-value">₹{{ total_amount }}</span>
                 </div>
 
-                <div class="summary-details">
-                    <div class="summary-row">
-                        <span>Subtotal</span>
-                        <span id="subtotal">₹0.00</span>
-                    </div>
-                    <div class="summary-row">
-                        <span>Shipping</span>
-                        <span>Free</span>
-                    </div>
-                    <div class="summary-row total">
-                        <span>Total</span>
-                        <span id="total-amount">₹0.00</span>
-                    </div>
+                <form action="{% url 'create_payment' %}" method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="cart_total" value="{{ total_amount }}">
+                    <button type="submit" class="btn-checkout">
+                        PROCEED TO PAYMENT <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <img src="{% static 'images/payments-trusted.png' %}" alt="Trusted Payments"
+                        style="height: 25px; opacity: 0.7;">
+                    <p class="small text-muted mt-2">100% Secure Transaction via UPI / Razorpay</p>
                 </div>
             </div>
-        </form>
+        </div>
+
+        {% else %}
+        <div class="empty-cart-view animate__animated animate__fadeIn">
+            <div class="empty-icon"><i class="fas fa-shopping-basket"></i></div>
+            <h2 class="cart-title" style="font-size: 2rem;">Your cart is empty</h2>
+            <p class="text-muted mb-5">Start your spiritual journey by selecting a puja service.</p>
+            <a href="{% url 'services' %}" class="btn-checkout"
+                style="display: inline-flex; width: auto; padding: 18px 50px;">
+                BROWSE SERVICES
+            </a>
+        </div>
+        {% endif %}
+
     </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script src="{% static 'js/cart.js' %}"></script>
 {% endblock %}

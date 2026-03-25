@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'payments',
     'ckeditor',
     'ckeditor_uploader',
+    #'django-recaptcha',
     # 'debug_toolbar',
     # 'silk',
 ]
@@ -84,6 +85,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.seo_metadata',
+                'core.context_processors.cart_count',
             ],
         },
     },
@@ -144,7 +146,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATIC_FILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Media files
 MEDIA_URL = '/media/'

@@ -1,16 +1,11 @@
 {% load static %}
-{% load string_filters %}
 
 <!-- --- SERVICE DETAIL REDESIGN: DIVINE MANDAP THEME --- -->
 
 <style>
     /* --- Base Variables & Layout --- */
     .sacred-service-wrapper {
-        background: linear-gradient(135deg, rgba(255, 248, 220, 0.95), rgba(255, 248, 220, 0.95)),
-        url('{% static "images/sec3.png" %}');
-        background-attachment: fixed;
-        background-size: cover;
-        background-position: center;
+        background: #ffffff;
         min-height: 100vh;
         padding-bottom: 80px;
     }
@@ -35,6 +30,7 @@
         position: absolute;
         inset: 0;
         background: linear-gradient(to bottom, rgba(26, 5, 5, 0.9) 0%, rgba(26, 5, 5, 0.5) 50%, rgba(26, 5, 5, 0.9) 100%);
+        */
     }
 
     .hero-content {
@@ -74,11 +70,10 @@
 
     /* --- Left Column: Mandap Content --- */
     .mandap-info-card {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
+        background: #ffffff;
         border-radius: 20px;
-        box-shadow: 0 15px 40px rgba(212, 175, 55, 0.15);
-        border: 2px solid #D4AF37;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+        border: none;
         margin-bottom: 40px;
         overflow: hidden;
     }
@@ -94,10 +89,12 @@
 
     .mandap-card-header h2 {
         font-family: 'Cinzel', serif;
-        color: #800000;
+        background: linear-gradient(90deg, #ff0000, #ff6600, #ffcc00);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
         font-size: 1.8rem;
         margin: 0;
-        text-shadow: 1px 1px 2px rgba(212, 175, 55, 0.3);
     }
 
     .mandap-card-body {
@@ -109,15 +106,13 @@
         line-height: 1.8;
         color: #333;
         margin-bottom: 40px;
-        word-break: break-word;
-        overflow-wrap: break-word;
     }
 
     .sacred-feature-unified {
-        background: #fff;
+        background: #ffffff;
         border-radius: 20px;
-        border: 2px solid #D4AF37;
-        box-shadow: 0 10px 30px rgba(212, 175, 55, 0.1);
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
         overflow: hidden;
         margin-top: 40px;
         position: relative;
@@ -185,10 +180,21 @@
         position: relative;
         border-radius: 15px;
         overflow: hidden;
-        border: 3px solid #D4AF37;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        border: none;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
         height: 280px;
     }
+
+    /* Hover effect for related services cards */
+    .service-frame-full:hover .service-img-full {
+        transform: scale(1.15) !important;
+    }
+
+    .btn-service-full:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(255, 0, 0, 0.3);
+    }
+
 
     .gallery-frame-detail img {
         width: 100%;
@@ -208,24 +214,12 @@
     }
 
     .invocation-card {
-        background: linear-gradient(145deg, rgba(253, 248, 230, 0.95), rgba(255, 255, 255, 0.95));
-        border: 2px solid #D4AF37;
+        background: #ffffff;
+        border: none;
         border-radius: 20px;
         padding: 30px;
-        box-shadow: 0 15px 40px rgba(212, 175, 55, 0.3);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
         position: relative;
-    }
-
-    .invocation-card::after {
-        content: '';
-        position: absolute;
-        top: 10px;
-        left: 10px;
-        right: 10px;
-        bottom: 10px;
-        border: 1px dashed rgba(212, 175, 55, 0.5);
-        border-radius: 15px;
-        pointer-events: none;
     }
 
     .puja-specs {
@@ -272,30 +266,7 @@
         color: #222;
     }
 
-    .price-invocation {
-        text-align: center;
-        padding: 20px;
-        background: linear-gradient(135deg, rgba(128, 0, 0, 0.05), rgba(212, 175, 55, 0.05));
-        border: 2px solid #800000;
-        border-radius: 12px;
-        margin-bottom: 25px;
-        box-shadow: inset 0 0 15px rgba(212, 175, 55, 0.1);
-    }
 
-    .price-invocation label {
-        font-family: 'Cinzel', serif;
-        color: #800000;
-        font-size: 0.85rem;
-        letter-spacing: 2px;
-    }
-
-    .price-tag-sacred {
-        font-family: 'Rozha One', serif;
-        font-size: 2.5rem;
-        color: #800000;
-        margin-top: 5px;
-        text-shadow: 1px 1px 5px rgba(212, 175, 55, 0.3);
-    }
 
     /* --- Form Styling --- */
     .sacred-form-group {
@@ -437,7 +408,7 @@
         color: var(--divine-yellow);
         text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.5);
         margin-bottom: 20px;
-        overflow-wrap: break-word;
+        white-space: nowrap;
     }
 
     .hero-content .breadcrumb {
@@ -454,23 +425,284 @@
     .hero-content .breadcrumb-item.active {
         color: #eee;
     }
+
+    - faq.css
+
+    /* FAQ Section */
+    .faq-section {
+        max-width: 900px;
+        margin: 60px auto;
+        padding: 20px;
+    }
+
+    .faq-title {
+        text-align: center;
+        font-size: 32px;
+        font-weight: 600;
+        margin-bottom: 40px;
+    }
+
+    /* FAQ Item */
+    .faq-item {
+        border-bottom: 1px solid #e5e5e5;
+    }
+
+    /* Question Button */
+    .faq-question {
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        padding: 18px 0;
+        font-size: 18px;
+        font-weight: 500;
+        cursor: pointer;
+        position: relative;
+        outline: none;
+    }
+
+    /* Plus Icon */
+    .faq-question::after {
+        content: "+";
+        position: absolute;
+        right: 0;
+        font-size: 22px;
+        transition: transform 0.3s ease;
+    }
+
+    /* Rotate icon when active */
+    .faq-item.active .faq-question::after {
+        content: "−";
+    }
+
+    /* Answer */
+    .faq-answer {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.35s ease;
+    }
+
+    /* Visible Answer */
+    .faq-item.active .faq-answer {
+        max-height: 200px;
+    }
+
+    .faq-answer p {
+        padding-bottom: 18px;
+        color: #555;
+        line-height: 1.6;
+    }
+
+    /* --- Related Services Section --- */
+    .related-services-section {
+        padding: 80px 0;
+        background-color: #ffffff;
+    }
+
+    .related-section-title {
+        font-family: 'Cinzel', serif;
+        color: #B71C1C;
+        font-weight: 700;
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+    }
+
+    .related-title-divider {
+        width: 80px;
+        height: 3px;
+        background-color: #D4AF37;
+        margin: 0 auto;
+    }
+
+    .related-services-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 30px;
+        margin-top: 50px;
+    }
+
+    @media (max-width: 991px) {
+        .related-services-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 767px) {
+        .related-services-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .related-service-card {
+        display: flex;
+        flex-direction: column;
+        animation: fadeUpCard 0.6s ease-out forwards;
+        opacity: 0;
+        transform: translateY(40px);
+        text-decoration: none;
+        height: 100%;
+    }
+
+    .btn-service-read-more {
+        display: inline-block;
+        margin-top: auto;
+        padding: 8px 20px;
+        background: linear-gradient(90deg, #ff0000, #ff6600);
+        color: #ffffff;
+        border-radius: 25px;
+        font-family: 'Cinzel', serif;
+        font-size: 0.9rem;
+        font-weight: 700;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        border: none;
+        box-shadow: 0 4px 10px rgba(183, 28, 28, 0.2);
+    }
+
+    .btn-service-read-more:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(183, 28, 28, 0.3);
+        color: #ffffff;
+        text-decoration: none;
+    }
+
+    .related-card-content {
+        padding: 25px;
+        text-align: center;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .related-service-card:nth-child(1) {
+        animation-delay: 0.1s;
+    }
+
+    .related-service-card:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .related-service-card:nth-child(3) {
+        animation-delay: 0.3s;
+    }
+
+    @keyframes fadeUpCard {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .related-card-inner {
+        background: #ffffff;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #eee;
+        transition: all 0.4s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .related-card-img-wrapper {
+        height: 220px;
+        overflow: hidden;
+    }
+
+    .related-card-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+    .related-service-card:hover {
+        text-decoration: none;
+    }
+
+    .related-service-card:hover .related-card-inner {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 45px rgba(212, 175, 55, 0.25);
+        border-color: #D4AF37;
+    }
+
+    .related-service-card:hover .related-card-img {
+        transform: scale(1.08);
+    }
+
+    .related-card-content {
+        padding: 25px;
+        text-align: center;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .related-card-title {
+        font-family: 'Cinzel', serif;
+        color: #B71C1C;
+        font-size: 1.4rem;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    .related-card-divider {
+        width: 50px;
+        height: 2px;
+        background-color: #FF6F00;
+        margin: 0 auto 15px auto;
+        opacity: 0.6;
+    }
+
+    .related-card-desc {
+        color: #555;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 0;
+    }
+
+    .btn-view-more {
+        display: inline-block;
+        background-color: #B71C1C;
+        color: #ffffff;
+        border: 2px solid #D4AF37;
+        padding: 12px 35px;
+        border-radius: 30px;
+        font-family: 'Cinzel', serif;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .btn-view-more:hover {
+        background-color: #ffffff;
+        color: #B71C1C;
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(183, 28, 28, 0.15);
+        text-decoration: none;
+    }
 </style>
 
 <div class="sacred-service-wrapper">
     <!-- --- Dynamic Hero Banner --- -->
     <!-- Hero Section -->
-    <div class="service-hero" style="background-color: #f1b708;">
-        <div class="container">
-            <div class="hero-content"
-                style="text-align: center; margin: 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
-                <h1 style="text-align: center; width: 100%; margin: 0;">{{ service.title }}</h1>
-                {% if service.page_description %}
-                <p
-                    style="font-family: 'Cinzel', serif; font-size: 1.2rem; color: #D4AF37; text-shadow: 1px 1px 5px rgba(0, 0, 0, 0.8); max-width: 800px; margin: 0 auto;">
-                    {{ service.page_description }}
-                </p>
-                {% endif %}
+    <div class="service-hero" style="background-color: #ffffff; border-bottom: none;">
+        <div class="container animate__animated animate__fadeInDown">
+            <div class="hero-content" style="text-align: center; margin: 0 auto; width: 100%;">
+                <h1
+                    style="text-align: center; width: 100%; background: linear-gradient(90deg, #ff0000, #ff6600, #ffcc00); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none;">
+                    {{ service.title }}</h1>
             </div>
+            <h2
+                style="text-align: center; background: linear-gradient(90deg, #ff6600, #ffcc00); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; width: 100%;">
+                <a href="{% url 'home' %}">Home</a> /
+                <a href="{% url 'services' %}">Services</a>
+                / {{ service.title }}
+            </h2>
+
         </div>
     </div>
 
@@ -483,11 +715,12 @@
                 <div class="mandap-info-card animate__animated animate__fadeInLeft">
                     <div class="mandap-card-header">
                         <i class="fas fa-om fa-2x" style="color: #D4AF37;"></i>
-                        <h2>Ritual Significance</h2>
+                        <h2>{{ service.title }}</h2>
+                        <h3 style="color: #f6bf0d;align-items: end;">Price: {{ service.price }}</h3>
                     </div>
                     <div class="mandap-card-body">
                         <div class="rituals-desc">
-                            {{ service.full_description|safe }}
+                            {{ service.full_description }}
                         </div>
 
                         <div class="sacred-feature-unified animate__animated animate__fadeInUp">
@@ -497,19 +730,11 @@
                                     <div class="feature-box-inner">
                                         <h3><i class="fas fa-praying-hands"></i> Spiritual Benefits</h3>
                                         <ul class="feature-list">
-                                            {% with benefit_list=service.benefits|split_lines %}
-                                            {% if benefit_list %}
-                                            {% for benefit in benefit_list %}
-                                            <li><i class="fas fa-sun"></i> {{ benefit }}</li>
-                                            {% endfor %}
-                                            {% else %}
                                             <li><i class="fas fa-sun"></i> Divine blessings and cosmic protection.</li>
                                             <li><i class="fas fa-sun"></i> Restoration of peace and spiritual harmony.
                                             </li>
                                             <li><i class="fas fa-sun"></i> Neutralization of negative karmic effects.
                                             </li>
-                                            {% endif %}
-                                            {% endwith %}
                                         </ul>
                                     </div>
                                 </div>
@@ -519,18 +744,10 @@
                                     <div class="feature-box-inner">
                                         <h3><i class="fas fa-scroll"></i> Seva Inclusion</h3>
                                         <ul class="feature-list">
-                                            {% with inclusion_list=service.inclusions|split_lines %}
-                                            {% if inclusion_list %}
-                                            {% for inclusion in inclusion_list %}
-                                            <li><i class="fas fa-dharmachakra"></i> {{ inclusion }}</li>
-                                            {% endfor %}
-                                            {% else %}
                                             <li><i class="fas fa-dharmachakra"></i> All Required Sacred Samagri.</li>
                                             <li><i class="fas fa-dharmachakra"></i> Service by Certified Vedic Pandits.
                                             </li>
                                             <li><i class="fas fa-dharmachakra"></i> Holy Prasad & Divine Blessings.</li>
-                                            {% endif %}
-                                            {% endwith %}
                                         </ul>
                                     </div>
                                 </div>
@@ -543,27 +760,21 @@
                                 style="font-family: 'Cinzel', serif; color: #800000; border-bottom: 1.5px solid #eee; padding-bottom: 10px;">
                                 Visual Glimpses</h3>
                             <div class="row">
-                                {% if service.gallery_images.all %}
-                                {% for gallery_item in service.gallery_images.all %}
+                                {% if service.gallery %}
+                                {% for img_url in service.gallery %}
                                 <div class="col-md-6 mb-3">
                                     <div class="gallery-frame-detail">
-                                        <img src="{{ gallery_item.image.url }}"
-                                            alt="{{ gallery_item.alt_text|default:service.title }}">
+                                        <img src="{{ img_url }}" alt="{{ service.title }}">
                                     </div>
                                 </div>
                                 {% endfor %}
-                                {% elif service.image %}
-                                <div class="col-md-6 mb-3">
-                                    <div class="gallery-frame-detail">
-                                        <img src="{{ service.image.url }}" alt="{{ service.title }}">
-                                    </div>
-                                </div>
                                 {% else %}
                                 <div class="col-md-6 mb-3">
                                     <div class="gallery-frame-detail">
-                                        <img src="{% static 'images/poojaser.png' %}" alt="{{ service.title }}">
+                                        <img src="{{ service.image }}" alt="{{ service.title }}">
                                     </div>
                                 </div>
+
                                 {% endif %}
                             </div>
                         </div>
@@ -573,9 +784,8 @@
 
             <!-- Right Side: Booking Invitation -->
             <div class="col-lg-4">
-                <div class="invitation-sidebar"
-                    style="position: sticky; top: 120px; z-index: 100; height: max-content; margin-bottom: 2rem;">
-                    <div class="invocation-card animate__animated animate__fadeInRight">
+                <div class="invitation-sidebar animate__animated animate__fadeInRight">
+                    <div class="invocation-card">
                         <h3 class="text-center mb-4" style="font-family: 'Rozha One', serif; color: #800000;">Seek
                             Blessings</h3>
 
@@ -603,17 +813,8 @@
                             </div>
                         </div>
 
-                        <!-- Price Section
-                        <div class="price-invocation">
-                            <label>Dakshina Offering</label>
-                            <div class="price-tag-sacred">{{ service.price }}</div>
-                        </div>-->
-
                         <!-- Formal Booking Form -->
                         <form action="{% url 'book_service' service_slug %}" method="GET">
-                            {% if parent_booking_id %}
-                            <input type="hidden" name="parent_booking_id" value="{{ parent_booking_id }}">
-                            {% endif %}
                             <div class="sacred-form-group">
                                 <label>User Name</label>
                                 <input type="text" name="user_name" class="sacred-input" placeholder="Full legal name"
@@ -637,40 +838,37 @@
                             </div>
 
                             <div class="sacred-form-group">
-                                <div class="sacred-form-group">
-                                    <label>Language</label>
-                                    <select name="language" class="sacred-input" id="languageSelect">
-                                        <option value="">Select Language</option>
-                                        <option value="Telugu">Telugu</option>
-                                        <option value="Hindi">Hindi</option>
-                                        <option value="English">English</option>
-                                    </select>
+                                <label>Language</label>
+                                <select name="language" class="sacred-input">
+                                    <option value="">Select Language</option>
+                                    <option value="Telugu">Telugu</option>
+                                    <option value="Hindi">Hindi</option>
+                                    <option value="English">English</option>
+                                </select>
+                            </div>
+
+                            <div class="sacred-form-group">
+                                <label>Sankalpa Date</label>
+                                <input type="date" name="date" id="serviceDate" class="sacred-input" required
+                                    min="{{ today_date }}">
+                            </div>
+
+                            <div class="sacred-form-group">
+                                <label>Select Time</label>
+                                <select name="slot" id="serviceSlot" class="sacred-input" required>
+                                    <option value="">-- Choose Time --</option>
+                                    <option value="morning" id="slot-morning">Morning (6 AM - 12 PM)</option>
+                                    <option value="afternoon" id="slot-afternoon">Afternoon (12 PM - 4 PM)</option>
+                                    <option value="evening" id="slot-evening">Evening (4 PM - 9 PM)</option>
+                                </select>
+                                <div id="slotLoading" class="small mt-1" style="display:none; color: #800000;">
+                                    <i class="fas fa-dharmachakra fa-spin mr-1"></i> Syncing with Panchang...
                                 </div>
+                            </div>
 
-
-
-                                <div class="sacred-form-group">
-                                    <label>Sankalpa Date</label>
-                                    <input type="date" name="date" id="serviceDate" class="sacred-input" required
-                                        min="{{ today_date }}">
-                                </div>
-
-                                <div class="sacred-form-group">
-                                    <label>Select Time</label>
-                                    <select name="slot" id="serviceSlot" class="sacred-input" required>
-                                        <option value="">-- Choose Time --</option>
-                                        <option value="morning" id="slot-morning">Morning (6 AM - 12 PM)</option>
-                                        <option value="afternoon" id="slot-afternoon">Afternoon (12 PM - 4 PM)</option>
-                                        <option value="evening" id="slot-evening">Evening (4 PM - 9 PM)</option>
-                                    </select>
-                                    <div id="slotLoading" class="small mt-1" style="display:none; color: #800000;">
-                                        <i class="fas fa-dharmachakra fa-spin mr-1"></i> Syncing with Panchang...
-                                    </div>
-                                </div>
-
-                                <button type="submit" class="btn-sacred-proceed">
-                                    INVOKE BOOKING <i class="fas fa-chevron-right ml-2" style="font-size: 0.8rem;"></i>
-                                </button>
+                            <button type="submit" class="btn-sacred-proceed">
+                                INVOKE BOOKING <i class="fas fa-chevron-right ml-2" style="font-size: 0.8rem;"></i>
+                            </button>
                         </form>
 
                         <p class="text-center mt-3 small" style="opacity: 0.6; color: #4a332d;">
@@ -678,31 +876,126 @@
                         </p>
                     </div>
 
-                    <!-- Call Support -->
-                    <div class="call-shrine-card animate__animated animate__pulse animate__infinite">
-                        <h4><i class="fas fa-phone-alt"></i> Direct Blessings</h4>
-                        <p class="mb-1 small">Speak to our Dharma Sahayaks</p>
-                        <div class="font-weight-bold h4 mb-0">+91 98765 43210</div>
-                    </div>
                 </div>
             </div>
         </div>
+        <!-- Related Services Section -->
+        {% if related_services %}
+        <section class="related-services-section">
+            <!-- Heading -->
+            <div class="text-center mb-5 animate__animated animate__fadeInUp">
+                <h2 class="related-section-title">Related Services</h2>
+                <div class="related-title-divider"></div>
+            </div>
+
+            <!-- Cards Layout -->
+            <div class="related-services-grid">
+                {% for related_svc in related_services|slice:":3" %}
+                <div class="related-service-card">
+                    <div class="related-card-inner">
+
+                        <!-- Image -->
+                        <div class="related-card-img-wrapper">
+                            {% if related_svc.image %}
+                            <img src="{{ related_svc.image }}" alt="{{ related_svc.title }}" class="related-card-img">
+                            {% else %}
+                            <img src="{% static 'images/default-service.jpg' %}" alt="{{ related_svc.title }}"
+                                class="related-card-img">
+                            {% endif %}
+                        </div>
+
+                        <!-- Content -->
+                        <div class="related-card-content">
+                            <h3 class="related-card-title">{{ related_svc.title }}</h3>
+                            <div class="related-card-divider"></div>
+                            <p class="related-card-desc">
+                                {{ related_svc.short_description|truncatewords:15 }}
+                            </p>
+                            <a href="{% url 'service_detail' service_slug=related_svc.slug %}"
+                                class="btn-service-read-more">
+                                Explore <i class="fas fa-arrow-right" style="margin-left: 8px; font-size: 0.8rem;"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- View More Button -->
+            <div class="text-center mt-5 animate__animated animate__fadeInUp">
+                <a href="{% url 'services' %}" class="btn-view-more">
+                    View More Services
+                </a>
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="faq-section mt-5 animate__animated animate__fadeInUp">
+            <h2 class="faq-title"
+                style="background: linear-gradient(90deg, #ff0000, #ff6600, #ffcc00); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none;">
+                Frequently Asked Questions</h2>
+
+            {% for faq in faqs %}
+            <div class="faq-item">
+                <button class="faq-question" aria-expanded="false">
+                    {{ faq.question }}
+                </button>
+
+                <div class="faq-answer">
+                    <p>{{ faq.answer }}</p>
+                </div>
+
+            </div>
+            {% endfor %}
+
+        </section>
     </div>
 </div>
-
 <script>
 
+    document.querySelectorAll(".faq-question").forEach(button => {
+        button.addEventListener("click", () => {
+            const item = button.parentElement;
+
+            const isActive = item.classList.contains("active");
+
+            document.querySelectorAll(".faq-item").forEach(i => {
+                if (i !== item) {
+                    i.classList.remove("active");
+                    i.querySelector(".faq-question").setAttribute("aria-expanded", "false");
+                }
+            });
+
+            item.classList.toggle("active");
+            button.setAttribute("aria-expanded", !isActive);
+        });
+    });
     document.addEventListener('DOMContentLoaded', function () {
-        var lang = "{{ request.GET.language }}";
-        if (lang) {
-            document.getElementById("languageSelect").value = lang;
-        }
+
         const dateInput = document.getElementById('serviceDate');
         const slotSelect = document.getElementById('serviceSlot');
         const slotLoading = document.getElementById('slotLoading');
 
+        /* -------------------------
+           48 HOUR BOOKING RULE
+        -------------------------- */
+
+        const now = new Date();
+        const bookingCutoff = new Date(now.getTime() + (48 * 60 * 60 * 1000));
+
+        /* -------- CALENDAR MIN DATE -------- */
+
+        const minCalendarDate = new Date(now);
+        minCalendarDate.setDate(now.getDate() + 2);
+
+        const y = minCalendarDate.getFullYear();
+        const m = String(minCalendarDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minCalendarDate.getDate()).padStart(2, '0');
+
+        dateInput.setAttribute("min", `${y}-${m}-${d}`);
 
         async function updateSlots() {
+
             const selectedDate = dateInput.value;
             if (!selectedDate) return;
 
@@ -710,69 +1003,72 @@
             slotSelect.disabled = true;
 
             try {
+
                 const response = await fetch(`/api/availability/service/{{ service_slug }}/?date=${selectedDate}`);
                 const availability = await response.json();
 
-                // Clear existing options except the first one
-                while (slotSelect.options.length > 1) {
-                    slotSelect.remove(1);
-                }
+                const slots = [
+                    { id: 'morning', label: 'Morning (6 AM - 12 PM)', endHour: 12 },
+                    { id: 'afternoon', label: 'Afternoon (12 PM - 4 PM)', endHour: 16 },
+                    { id: 'evening', label: 'Evening (4 PM - 9 PM)', endHour: 21 }
+                ];
 
-                if (availability.slots && availability.slots.length > 0) {
-                    availability.slots.forEach(slot => {
-                        const option = document.createElement('option');
-                        const startDisplay = formatT(slot.start);
-                        const endDisplay = formatT(slot.end);
+                const selectedDateObj = new Date(selectedDate);
 
-                        option.value = slot.start; 
-                        option.textContent = slot.label ? `${slot.label} (${startDisplay} - ${endDisplay})` : `${startDisplay} - ${endDisplay}`;
+                slots.forEach(slot => {
 
-                        if (!slot.available) {
-                            option.disabled = true;
-                            option.textContent += ' (Unavailable)';
-                        } else if (slot.lead_blocked) {
-                            option.disabled = true;
-                            option.textContent += ' (Lead time blocked)';
-                        }
+                    const option = document.getElementById(`slot-${slot.id}`);
+                    if (!option) return;
 
-                        slotSelect.appendChild(option);
-                    });
-                } else {
-                    // Fallback to old behavior if slots not returned (unlikely)
-                    const fallbackSlots = [
-                        { id: 'morning', label: 'Morning (6 AM - 12 PM)', start: '06:00' },
-                        { id: 'afternoon', label: 'Afternoon (12 PM - 4 PM)', start: '12:00' },
-                        { id: 'evening', label: 'Evening (4 PM - 9 PM)', start: '16:00' }
-                    ];
-                    fallbackSlots.forEach(slot => {
-                        const option = document.createElement('option');
-                        option.value = slot.id;
-                        option.textContent = slot.label;
-                        if (!availability[slot.id]) {
-                            option.disabled = true;
-                            option.textContent += ' - Unavailable';
-                        }
-                        slotSelect.appendChild(option);
-                    });
-                }
+                    const count = availability[`${slot.id}_count`] || 0;
+                    const required = {{ required_purohits|default: 1
+                }};
 
-            } catch (error) {
-                console.error('Error fetching availability:', error);
-            } finally {
-                slotLoading.style.display = 'none';
-                slotSelect.disabled = false;
+            /* ----- SLOT END TIME ----- */
+
+            const slotEndTime = new Date(selectedDateObj);
+            slotEndTime.setHours(slot.endHour, 0, 0, 0);
+
+            /* ----- CONDITIONS ----- */
+
+            const pass48HourRule = slotEndTime >= bookingCutoff;
+            const enoughPurohits = count >= required;
+
+            const isAvailable = pass48HourRule && enoughPurohits;
+
+            option.disabled = !isAvailable;
+
+            if (!pass48HourRule) {
+                option.textContent = `${slot.label} - Closed`;
             }
-        }
+            else if (!enoughPurohits) {
+                option.textContent = `${slot.label} - Unavailable`;
+            }
+            else {
+                option.textContent = slot.label;
+            }
 
-        function formatT(t) {
-            if (!t) return '';
-            const [h, m] = t.split(':');
-            const hh = parseInt(h);
-            return `${hh % 12 || 12}:${m} ${hh >= 12 ? 'PM' : 'AM'}`;
-        }
+        });
 
-        dateInput.addEventListener('change', updateSlots);
+    if (slotSelect.value && document.getElementById(`slot-${slotSelect.value}`).disabled) {
+        slotSelect.value = '';
+    }
 
-        if (dateInput.value) updateSlots();
-    });
+        } catch (error) {
+        console.error('Error fetching availability:', error);
+    }
+    finally {
+        slotLoading.style.display = 'none';
+        slotSelect.disabled = false;
+    }
+
+    }
+
+    dateInput.addEventListener('change', updateSlots);
+
+    if (dateInput.value) {
+        updateSlots();
+    }
+
+});
 </script>

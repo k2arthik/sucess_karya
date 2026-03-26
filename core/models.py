@@ -17,7 +17,13 @@ from apps.upload_paths import (
     service_main_path,
     service_gallery_path,
     user_profile_photo_path,
-    general_gallery_path
+    photo_upload_path,
+    video_upload_path,
+    thumbnail_upload_path,
+    general_gallery_path,
+    blog_upload_path,
+    home_hero_bg_path,
+    testimonial_upload_path
 )
 
 
@@ -35,19 +41,21 @@ def validate_hyderabad(value):
         raise ValidationError("Service location must be in Hyderabad only.")
 
 # Stubs for legacy migrations
-def photo_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
-def video_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
-def thumbnail_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
-def blog_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
+def photos_upload_path(*args, **kwargs): return photo_upload_path(*args, **kwargs)
+def videos_upload_path(*args, **kwargs): return video_upload_path(*args, **kwargs)
+def thumbnail_upload_path(*args, **kwargs): return thumbnail_upload_path(*args, **kwargs)
+def blog_upload_path(*args, **kwargs): return blog_upload_path(*args, **kwargs)
 def priest_photo_upload_path(*args, **kwargs): return priest_photo_path(*args, **kwargs)
 def priest_cert_upload_path(*args, **kwargs): return priest_certificate_path(*args, **kwargs)
 def priest_id_upload_path(*args, **kwargs): return priest_id_proof_path(*args, **kwargs)
 def puja_main_upload_path(*args, **kwargs): return service_main_path(*args, **kwargs)
 def puja_gallery_upload_path(*args, **kwargs): return service_gallery_path(*args, **kwargs)
-def testimonial_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
-def hero_bg_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
+def testimonial_upload_path(*args, **kwargs): return testimonial_upload_path(*args, **kwargs)
+def hero_bg_upload_path(*args, **kwargs): return home_hero_bg_path(*args, **kwargs)
 def about_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
 def seo_og_upload_path(*args, **kwargs): return general_gallery_path(*args, **kwargs)
+
+
 
 
 
@@ -422,7 +430,7 @@ class NewsletterSubscriber(models.Model):
 
 class Photo(models.Model):
     title = models.CharField(max_length=255)
-    image = models.ImageField(upload_to=general_gallery_path)
+    image = models.ImageField(upload_to=photos_upload_path)
     # image = models.ImageField(upload_to='uploads/services/main/', blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     uploaded_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
@@ -433,8 +441,8 @@ class Photo(models.Model):
 
 class Video(models.Model):
     title = models.CharField(max_length=255)
-    video_file = models.FileField(upload_to=general_gallery_path, blank=True, null=True)
-    thumbnail = models.ImageField(upload_to=general_gallery_path, blank=True, null=True)
+    video_file = models.FileField(upload_to=video_upload_path, blank=True, null=True)
+    thumbnail = models.ImageField(upload_to=thumbnail_upload_path, blank=True, null=True)
     youtube_iframe = models.TextField(blank=True, null=True)
     uploaded_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
@@ -446,7 +454,7 @@ class Video(models.Model):
 class Blog(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(unique=True, blank=True)
-    featured_image = models.ImageField(upload_to=general_gallery_path, null=True, blank=True)
+    featured_image = models.ImageField(upload_to=blog_upload_path, null=True, blank=True)
     category = models.CharField(max_length=100, default='Spiritual')
     excerpt = models.TextField(help_text="Short summary of the blog post")
     content = RichTextUploadingField()
@@ -726,9 +734,9 @@ class HomeHeroConfig(models.Model):
     watermark_text = models.CharField(max_length=100, default="ॐ नमः शिवाय")
     
     # Hero Background Images (handled via a related model if multiple needed, or fields here)
-    hero_bg_1 = models.ImageField(upload_to=general_gallery_path, blank=True, null=True)
-    hero_bg_2 = models.ImageField(upload_to=general_gallery_path, blank=True, null=True)
-    hero_bg_3 = models.ImageField(upload_to=general_gallery_path, blank=True, null=True)
+    hero_bg_1 = models.ImageField(upload_to=home_hero_bg_path, blank=True, null=True)
+    hero_bg_2 = models.ImageField(upload_to=home_hero_bg_path, blank=True, null=True)
+    hero_bg_3 = models.ImageField(upload_to=home_hero_bg_path, blank=True, null=True)
     
     is_active = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -776,7 +784,7 @@ class Testimonial(models.Model):
     name = models.CharField(max_length=100)
     location = models.CharField(max_length=150)
     text = models.TextField()
-    image = models.ImageField(upload_to=general_gallery_path, blank=True, null=True)
+    image = models.ImageField(upload_to=testimonial_upload_path, blank=True, null=True)
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     date_added = models.DateField(default=timezone.now)

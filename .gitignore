@@ -21,3 +21,4 @@ test_*.py
 # OS
 .DS_Store
 Thumbs.db
+apps/__pycache__/

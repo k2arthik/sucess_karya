@@ -6,6 +6,16 @@ from .validators import validate_password_complexity
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV2Checkbox
 
+class GlobalSettingForm(forms.ModelForm):
+    class Meta:
+        model = GlobalSetting
+        fields = ['key', 'value', 'description']
+        widgets = {
+            'key': forms.TextInput(attrs={'class': 'form-control', 'readonly': 'readonly'}),
+            'value': forms.TextInput(attrs={'class': 'form-control'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+
 class SEOMetadataForm(forms.ModelForm):
     class Meta:
         model = SEOMetadata
@@ -292,12 +302,4 @@ class OTPVerificationForm(forms.Form):
         if len(otp) != 6:
             raise forms.ValidationError("OTP must be exactly 6 digits.")
         return otp
-class GlobalSettingForm(forms.ModelForm):
-    class Meta:
-        model = GlobalSetting
-        fields = ['key', 'value', 'description']
-        widgets = {
-            'key': forms.TextInput(attrs={'class': 'form-control', 'readonly': 'readonly'}),
-            'value': forms.TextInput(attrs={'class': 'form-control'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'readonly': 'readonly'}),
-        }
+

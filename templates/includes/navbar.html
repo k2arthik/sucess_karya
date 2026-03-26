@@ -66,16 +66,17 @@
                                         <li><a href="{% url 'services' %}"
                                                         class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}">Pooja
                                                         Services</a></li>
-                                        <li class="desktop-only"><a href="{% url 'blogs' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'blogs' %}active{% endif %}">Blogs</a>
-                                        </li>
+
                                         <li class="nav-dropdown-wrapper desktop-only">
                                                 <a href="#"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'photos' or request.resolver_match.url_name == 'videos' %}active{% endif %}">
+                                                        class="nav-link {% if request.resolver_match.url_name == 'photos' or request.resolver_match.url_name == 'videos' or request.resolver_match.url_name == 'blogs' %}active{% endif %}">
                                                         Others <i class="fas fa-chevron-down ms-1"
                                                                 style="font-size: 0.7rem;"></i>
                                                 </a>
                                                 <div class="nav-dropdown-content">
+                                                        <a href="{% url 'blogs' %}" class="dropdown-item">
+                                                                <i class="fas fa-newspaper"></i> Blogs
+                                                        </a>
                                                         <a href="{% url 'photos' %}" class="dropdown-item">
                                                                 <i class="fas fa-camera"></i> Photos
                                                         </a>

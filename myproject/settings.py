@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+from decouple import config
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,10 +23,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-f2m(*3_5mbkb)5g7bk+l8f@!q&v_5k0(xoiawze_tx3z3b7hcs'
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-f2m(*3_5mbkb)5g7bk+l8f@!q&v_5k0(xoiawze_tx3z3b7hcs')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG =True
+DEBUG = config('DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = ['*']
 SITE_URL = 'http://localhost:8001'
@@ -54,9 +56,11 @@ INSTALLED_APPS = [
     'ckeditor',
     'ckeditor_uploader',
     'django_recaptcha',
+    'storages',
     # 'debug_toolbar',
     # 'silk',
 ]
+
 
 MIDDLEWARE = [
     'django.middleware.gzip.GZipMiddleware',  # Compress responses for speed
@@ -100,11 +104,11 @@ WSGI_APPLICATION = 'myproject.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'karya',
-        'USER': 'postgres',
-        'PASSWORD': '6100',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'NAME': config('DB_NAME', default='karya'),
+        'USER': config('DB_USER', default='postgres'),
+        'PASSWORD': config('DB_PASSWORD', default='6100'),
+        'HOST': config('DB_HOST', default='localhost'),
+        'PORT': config('DB_PORT', default='5432'),
     }
 }
 
@@ -149,8 +153,32 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATIC_FILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Media files
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# If USE_S3 is True, media files will be stored in AWS S3
+USE_S3 = config('USE_S3', default=False, cast=bool)
+
+if USE_S3:
+    # S3 Storage Configuration
+    AWS_ACCESS_KEY_ID = config('AWS_ACCESS_KEY_ID')
+    AWS_SECRET_ACCESS_KEY = config('AWS_SECRET_ACCESS_KEY')
+    AWS_STORAGE_BUCKET_NAME = config('AWS_STORAGE_BUCKET_NAME')
+    AWS_S3_REGION_NAME = config('AWS_S3_REGION_NAME', default='ap-south-1')
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+    AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com'
+    
+    # Storage class for media
+    DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+    
+    AWS_S3_OBJECT_PARAMETERS = {
+        'CacheControl': 'max-age=86400',
+    }
+    AWS_QUERYSTRING_AUTH = False  # Set to True for private files
+    
+    # URL for access
+    MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/'
+else:
+    MEDIA_URL = '/media/'
+    MEDIA_ROOT = BASE_DIR / 'media'
+
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'purohit_dashboard'

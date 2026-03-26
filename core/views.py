@@ -11,8 +11,7 @@ from .models import (
     PriestProfile, DevoteeProfile, PriestAvailability, Booking, NewsletterSubscriber,
     Photo, Video, Blog, BookingAdditionalPriest, BookingFeedback, BookingEnquiry,
     Puja, PujaCategory, EnquiryCategory,
-    HomeHeroConfig, SpiritualJourneyStep, SankalpPillar, Testimonial, HomeAboutConfig,
-    TemporarySlotLock
+    HomeHeroConfig, SpiritualJourneyStep, SankalpPillar, Testimonial, HomeAboutConfig
 )
 from .utils.booking_status import complete_due_bookings
 from django.core.paginator import Paginator
@@ -570,7 +569,7 @@ def resend_otp(request):
 def blogs(request):
     """Render the blogs page with pagination."""
     blog_list = Blog.objects.all().order_by('-date', '-created_at')
-    paginator = Paginator(blog_list, 6) # 6 blogs per page for the new layout
+    paginator = Paginator(blog_list, 9) # 9 cards per page as requested
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     return render(request, 'pages/blogs.html', {'page_obj': page_obj})
@@ -578,7 +577,7 @@ def blogs(request):
 def photos_view(request):
     """Render the photos page with pagination."""
     photo_list = Photo.objects.all().order_by('-created_at')
-    paginator = Paginator(photo_list, 9)
+    paginator = Paginator(photo_list, 9) # 9 cards per page as requested
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     return render(request, 'pages/photos.html', {'page_obj': page_obj})
@@ -586,7 +585,7 @@ def photos_view(request):
 def videos_view(request):
     """Render the videos page with pagination."""
     video_list = Video.objects.all().order_by('-created_at')
-    paginator = Paginator(video_list, 9)
+    paginator = Paginator(video_list, 9) # 9 cards per page as requested
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     return render(request, 'pages/videos.html', {'page_obj': page_obj})

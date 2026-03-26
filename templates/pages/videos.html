@@ -52,16 +52,15 @@
                             {{ video.youtube_iframe|safe }}
                         </div>
                         {% elif video.video_file %}
-                        <video controls class="gallery-video" {% if video.thumbnail %}poster="{{ video.thumbnail.url }}"{% endif %}>
+                        <video controls class="gallery-video" {% if video.thumbnail %}poster="{{ video.thumbnail.url }}"
+                            {% endif %}>
                             <source src="{{ video.video_file.url }}" type="video/mp4">
                             Your browser does not support the video tag.
                         </video>
                         {% endif %}
                     </div>
                 </div>
-                <div class="video-content-box">
-                    <h5 class="video-story-title">{{ video.title }}</h5>
-                </div>
+
             </div>
             {% empty %}
             <div style="grid-column: 1/-1; text-align: center; padding: 100px 0;">
@@ -294,6 +293,7 @@
         .hero-title {
             font-size: 2.5rem !important;
         }
+
         .video-grid {
             grid-template-columns: 1fr !important;
             max-width: 500px;
@@ -305,13 +305,17 @@
         .hero-title {
             font-size: 2.2rem !important;
         }
+
         .video-content-box {
             padding: 20px 15px;
         }
+
         .pagination-story-wrapper {
             gap: 8px;
         }
-        .page-num-story, .page-link-story {
+
+        .page-num-story,
+        .page-link-story {
             width: 40px;
             height: 40px;
             border-radius: 10px;

@@ -4,7 +4,7 @@ from .models import (
     PriestProfile, PriestAvailability, Booking, Photo, Video, Blog,
     Puja, PujaCategory, BookingEnquiry, EnquiryCategory, PujaGalleryImage,
     HomeHeroConfig, SpiritualJourneyStep, SankalpPillar, Testimonial, HomeAboutConfig,
-    SEOMetadata, Notification, PriestPerformance, DevoteeProfile, GlobalSetting
+    SEOMetadata, Notification, PriestPerformance, DevoteeProfile
 )
 admin.site.site_header = "Karya Siddhi Admin"
 admin.site.site_title = "Karya Siddhi Admin Portal"
@@ -345,8 +345,5 @@ class PriestPerformanceAdmin(admin.ModelAdmin):
     readonly_fields = ('rating',)
     search_fields = ('priest__fullname',)
 
-@admin.register(GlobalSetting)
-class GlobalSettingAdmin(admin.ModelAdmin):
-    list_display = ('key', 'value', 'description', 'updated_at')
-    search_fields = ('key', 'description')
+
 

@@ -283,3 +283,4 @@ djangorestframework-simplejwt
 djangorestframework
 requests
 oracledb
+python-decouple

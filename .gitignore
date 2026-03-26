@@ -1,2 +1,23 @@
 venv/
 venv/
+# Python
+__pycache__/
+*.pyc
+
+# Environment
+.env
+gitenv/
+venv/
+
+# Media files
+media/
+
+# Debug / junk files
+check_*.py
+inspect_*.py
+test_*.py
+*.txt
+
+# OS
+.DS_Store
+Thumbs.db

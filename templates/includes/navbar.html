@@ -3,207 +3,128 @@
 <nav class="navbar temple-navbar" id="temple-navbar">
         <div class="container navbar-container">
 
-                <!-- 1. Logo Box -->
-                <a href="{% url 'home' %}" class="logo-box">
-                        <div class="logo-circle glow-pulse">
-                                <img src="{% static 'images/logo.png' %}">
-                        </div>
-                </a>
-
-                <!-- 2. Heading Box -->
-                <!-- <div class="heading-box">
-                        <a href="{% url 'home' %}" class="logo-text-link">
-                                <div class="logo-text"> -->
-                <!---<span class="brand-name">PUROHIT</span>
-                                        <span class="brand-tagline">Portal</span>-->
-                <!-- </div>
+                <!-- 1. Left Section (Logo) -->
+                <div class="left-container">
+                        <a href="{% url 'home' %}" class="logo-box">
+                                <div class="logo-circle glow-pulse">
+                                        <img src="{% static 'images/logo.png' %}" alt="Logo">
+                                </div>
                         </a>
-                </div> -->
+                </div>
 
-                <!-- 3. Right Side Container (Menu + Actions) -->
-                <div class="right-container">
-                        <!-- Desktop Navigation -->
+                <!-- 2. Center Section (Navigation Menu) -->
+                <div class="center-container">
                         <div class="nav-links-wrapper" id="nav-content">
                                 <ul class="nav-menu">
                                         {% if user|is_purohit and request|is_on_purohit_mgmt %}
-                                        <!-- Purohit Professional Management Links -->
-                                        <li><a href="{% url 'purohit_dashboard' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'purohit_dashboard' %}active{% endif %}">Dashboard</a>
-                                        </li>
-                                        <li><a href="{% url 'priest_availability' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'priest_availability' %}active{% endif %}">Availability</a>
-                                        </li>
-                                        <li><a href="{% url 'priest_bookings' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'priest_bookings' %}active{% endif %}">Bookings</a>
-                                        </li>
-
+                                                <li><a href="{% url 'purohit_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'purohit_dashboard' %}active{% endif %}">Dashboard</a></li>
+                                                <li><a href="{% url 'priest_availability' %}" class="nav-link {% if request.resolver_match.url_name == 'priest_availability' %}active{% endif %}">Availability</a></li>
+                                                <li><a href="{% url 'priest_bookings' %}" class="nav-link {% if request.resolver_match.url_name == 'priest_bookings' %}active{% endif %}">Bookings</a></li>
                                         {% elif user.is_superuser %}
-                                        <!-- Admin Portal Management Links -->
-                                        <li><a href="{% url 'admin_dashboard' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Admin Portal</a>
-                                        </li>
-                                        <li><a href="{% url 'admin_bookings_manage' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'admin_bookings_manage' or request.resolver_match.url_name == 'admin_reassign_booking' %}active{% endif %}">Admin Bookings</a>
-                                        </li>
-
+                                                <li><a href="{% url 'admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Admin Portal</a></li>
+                                                <li><a href="{% url 'admin_bookings_manage' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_bookings_manage' or request.resolver_match.url_name == 'admin_reassign_booking' %}active{% endif %}">Admin Bookings</a></li>
                                         {% elif user|is_devotee and request|is_on_devotee_mgmt %}
-                                        <!-- Devotee Internal Management Links -->
-                                        <li><a href="{% url 'devotee_dashboard' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'devotee_dashboard' %}active{% endif %}">Dashboard</a>
-                                        </li>
-                                        <li><a href="{% url 'my_bookings' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'my_bookings' %}active{% endif %}">My
-                                                        Bookings</a></li>
-
+                                                <li><a href="{% url 'devotee_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'devotee_dashboard' %}active{% endif %}">Dashboard</a></li>
+                                                <li><a href="{% url 'my_bookings' %}" class="nav-link {% if request.resolver_match.url_name == 'my_bookings' %}active{% endif %}">My Bookings</a></li>
                                         {% else %}
-                                        <!-- Public / Guest Links (Default) -->
-                                        <li><a href="{% url 'home' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
-                                        </li>
-                                        <li><a href="{% url 'about' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}">Our
-                                                        Story</a></li>
-                                        <li><a href="{% url 'services' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}">Pooja
-                                                        Services</a></li>
-
-                                        <li class="nav-dropdown-wrapper desktop-only">
-                                                <a href="#"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'photos' or request.resolver_match.url_name == 'videos' or request.resolver_match.url_name == 'blogs' %}active{% endif %}">
-                                                        Others <i class="fas fa-chevron-down ms-1"
-                                                                style="font-size: 0.7rem;"></i>
-                                                </a>
-                                                <div class="nav-dropdown-content">
-                                                        <a href="{% url 'blogs' %}" class="dropdown-item">
-                                                                <i class="fas fa-newspaper"></i> Blogs
+                                                <li><a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a></li>
+                                                <li><a href="{% url 'about' %}" class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}">Our Story</a></li>
+                                                <li><a href="{% url 'services' %}" class="nav-link {% if request.resolver_match.url_name == 'services' %}active{% endif %}">Services</a></li>
+                                                <li class="nav-dropdown-wrapper desktop-only">
+                                                        <a href="#" class="nav-link {% if request.resolver_match.url_name == 'photos' or request.resolver_match.url_name == 'videos' or request.resolver_match.url_name == 'blogs' %}active{% endif %}">
+                                                                Others <i class="fas fa-chevron-down ms-1" style="font-size: 0.7rem;"></i>
                                                         </a>
-                                                        <a href="{% url 'photos' %}" class="dropdown-item">
-                                                                <i class="fas fa-camera"></i> Photos
-                                                        </a>
-                                                        <a href="{% url 'videos' %}" class="dropdown-item">
-                                                                <i class="fas fa-video"></i> Videos
-                                                        </a>
-                                                </div>
-                                        </li>
-                                        <li class="mobile-only"><a href="{% url 'blogs' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'blogs' %}active{% endif %}">Blogs</a>
-                                        </li>
-                                        <li class="mobile-only"><a href="{% url 'photos' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'photos' %}active{% endif %}">Photos</a>
-                                        </li>
-                                        <li class="mobile-only"><a href="{% url 'videos' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'videos' %}active{% endif %}">Videos</a>
-                                        </li>
-                                        <li><a href="{% url 'contact' %}"
-                                                        class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a>
-                                        </li>
+                                                        <div class="nav-dropdown-content">
+                                                                <a href="{% url 'photos' %}" class="dropdown-item"><i class="fas fa-camera"></i> Photos</a>
+                                                                <a href="{% url 'videos' %}" class="dropdown-item"><i class="fas fa-video"></i> Videos</a>
+                                                                <a href="{% url 'blogs' %}" class="dropdown-item"><i class="fas fa-blog"></i> Blogs</a>
+                                                        </div>
+                                                </li>
+                                                <li class="mobile-only"><a href="{% url 'photos' %}" class="nav-link {% if request.resolver_match.url_name == 'photos' %}active{% endif %}">Photos</a></li>
+                                                <li class="mobile-only"><a href="{% url 'videos' %}" class="nav-link {% if request.resolver_match.url_name == 'videos' %}active{% endif %}">Videos</a></li>
+                                                <li class="mobile-only"><a href="{% url 'blogs' %}" class="nav-link {% if request.resolver_match.url_name == 'blogs' %}active{% endif %}">Blogs</a></li>
+                                                {% if not user.is_authenticated %}
+                                                        <li class="mobile-only mobile-signup-link" style="margin-top: 15px;">
+                                                                <a href="{% url 'signup_selector' %}" class="btn-book-puja" style="padding: 10px 30px;">Sign In/Up</a>
+                                                        </li>
+                                                {% endif %}
+                                                <li><a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a></li>
                                         {% endif %}
                                 </ul>
                         </div>
+                </div>
 
-                        <!-- Action Buttons -->
-                        <div class="nav-actions">
-
-                                {% if user|is_purohit %}
-                                <!-- Priest Profile Dropdown -->
-                                <div class="priest-profile-wrapper auth-profile-wrapper">
-                                        <button class="profile-btn" id="profileDropdownBtn">
-                                                {% if user.priest_profile.photo %}
-                                                <img src="{{ user.priest_profile.photo.url }}"
-                                                        alt="{{ user.priest_profile.fullname }}"
-                                                        class="nav-profile-img">
-                                                {% else %}
-                                                <div class="nav-profile-placeholder">
-                                                        {{ user.priest_profile.fullname|slice:":1" }}
-                                                </div>
-                                                {% endif %}
-                                                <span class="nav-profile-name notranslate">{{ user.priest_profile.fullname }}</span>
-                                                <i class="fas fa-chevron-down profile-chevron"></i>
-                                        </button>
-
-                                        <div class="profile-dropdown" id="profileDropdown">
-                                                <a href="{% url 'purohit_dashboard' %}" class="dropdown-item">
-                                                        <i class="fas fa-tachometer-alt"></i> Dashboard
-                                                </a>
-                                                <a href="{% url 'priest_availability' %}" class="dropdown-item">
-                                                        <i class="fas fa-calendar-alt"></i> Availability
-                                                </a>
-                                                <a href="{% url 'priest_bookings' %}" class="dropdown-item">
-                                                        <i class="fas fa-book"></i> Bookings
-                                                </a>
-                                                <a href="{% url 'purohit_edit_profile' %}" class="dropdown-item">
-                                                        <i class="fas fa-user-edit"></i> Edit Profile
-                                                </a>
-                                                <div class="dropdown-divider"></div>
-                                                <a href="{% url 'logout' %}" class="dropdown-item logout-item">
-                                                        <i class="fas fa-sign-out-alt"></i> Logout
-                                                </a>
-                                        </div>
-                                </div>
-                                {% elif user.is_authenticated %}
-                                <!-- Devotee Profile Dropdown -->
-                                <div class="devotee-profile-wrapper auth-profile-wrapper">
-                                        <button class="profile-btn" id="devoteeDropdownBtn">
-                                                <div class="nav-profile-placeholder">
-                                                        {{ user.devotee_profile.fullname|slice:":1" }}
-                                                </div>
-                                                <span class="nav-profile-name notranslate">{{ user.devotee_profile.fullname }}</span>
-                                                <i class="fas fa-chevron-down profile-chevron"></i>
-                                        </button>
-
-                                        <div class="profile-dropdown" id="devoteeDropdown">
-                                                <a href="{% url 'devotee_dashboard' %}" class="dropdown-item">
-                                                        <i class="fas fa-tachometer-alt"></i> Dashboard
-                                                </a>
-                                                <a href="{% url 'my_bookings' %}" class="dropdown-item">
-                                                        <i class="fas fa-calendar-check"></i> My Bookings
-                                                </a>
-                                                <div class="dropdown-divider"></div>
-                                                <a href="{% url 'logout' %}" class="dropdown-item logout-item">
-                                                        <i class="fas fa-sign-out-alt"></i> Logout
-                                                </a>
-                                        </div>
-                                </div>
-                                {% else %}
-                                <!-- Guest Actions -->
-                                <a href="{% url 'signup_selector' %}" class="btn-book-puja">
+                <!-- 3. Right Section (Buttons + Profile) -->
+                <div class="right-container">
+                        {% if not user.is_authenticated %}
+                                <a href="{% url 'signup_selector' %}" class="btn-book-puja left-signup-btn">
                                         <span class="btn-text">Sign In/Up</span>
                                         <span class="btn-shine"></span>
                                 </a>
+<<<<<<< HEAD
                                
                                 {% endif %}
+=======
+                        {% endif %}
+>>>>>>> 300080021f3796b3fdf98a00745bd5d9d9e5fc82
 
-                                {% if user.is_authenticated %}
-                                <!-- Notification Bell -->
-                                {% include 'includes/notifications_component.html' %}
-                                {% endif %}
+                        <!-- Language Switch Container -->
+                        <div class="lang-switch-container notranslate">
+                                <div class="lang-switch">
+                                        <div class="lang-btn active" onclick="setLang('en')" id="eng-btn">EN</div>
+                                        <div class="lang-btn" onclick="setLang('te')" id="tel-btn">తె</div>
+                                        <div class="lang-slider"></div>
+                                </div>
+                        </div>
 
-                                <!-- Language Switch Container (Preventing Translation) -->
-                                <div class="lang-switch-container notranslate">
-                                        <div class="lang-switch">
-                                                <div class="lang-btn active" onclick="setLang('en')" id="eng-btn">EN
+                        {% if user.is_authenticated %}
+                                <div class="nav-actions">
+                                        {% if user|is_purohit %}
+                                                <div class="priest-profile-wrapper auth-profile-wrapper">
+                                                        <button class="profile-btn" id="profileDropdownBtn">
+                                                                {% if user.priest_profile.photo %}
+                                                                        <img src="{{ user.priest_profile.photo.url }}" alt="{{ user.priest_profile.fullname }}" class="nav-profile-img">
+                                                                {% else %}
+                                                                        <div class="nav-profile-placeholder">{{ user.priest_profile.fullname|slice:":1" }}</div>
+                                                                {% endif %}
+                                                                <span class="nav-profile-name d-none d-lg-inline">{{ user.priest_profile.fullname|slice:":10" }}..</span>
+                                                                <i class="fas fa-chevron-down profile-chevron"></i>
+                                                        </button>
+                                                        <div class="profile-dropdown" id="profileDropdown">
+                                                                <a href="{% url 'purohit_dashboard' %}" class="dropdown-item"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                                                                <a href="{% url 'logout' %}" class="dropdown-item logout-item"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                                                        </div>
                                                 </div>
-                                                <div class="lang-btn" onclick="setLang('te')" id="tel-btn">తె</div>
-                                                <div class="lang-slider"></div>
+                                        {% else %}
+                                                <div class="devotee-profile-wrapper auth-profile-wrapper">
+                                                        <button class="profile-btn" id="devoteeDropdownBtn">
+                                                                <div class="nav-profile-placeholder">{{ user.devotee_profile.fullname|slice:":1" }}</div>
+                                                                <i class="fas fa-chevron-down profile-chevron"></i>
+                                                        </button>
+                                                        <div class="profile-dropdown" id="devoteeDropdown">
+                                                                <a href="{% url 'devotee_dashboard' %}" class="dropdown-item"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                                                                <a href="{% url 'logout' %}" class="dropdown-item logout-item"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                                                        </div>
+                                                </div>
+                                        {% endif %}
+
+                                        <!-- Notification Bell -->
+                                        <div class="notifications-wrapper" id="notifications-wrapper">
+                                                <button class="circle-btn bell-btn bell-hover" id="notificationToggleBtn" hx-get="{% url 'get_notifications' %}" hx-target="#notifications-list" hx-trigger="click">
+                                                        <i class="fas fa-bell"></i>
+                                                        <span class="notification-badge" id="notification-count" style="display: none;">0</span>
+                                                </button>
+                                                <div class="notifications-dropdown" id="notificationsDropdown">
+                                                        <div class="notifications-header"><span>Notifications</span></div>
+                                                        <div class="notifications-list" id="notifications-list"><div class="notifications-loading">Loading...</div></div>
+                                                </div>
                                         </div>
                                 </div>
+                        {% endif %}
 
-                                <!-- Mobile Toggle -->
-                                <div id="mobile-toggle" class="mobile-toggle-btn">
-                                        <i class="fas fa-bars"></i>
-                                </div>
-                                <!-- Cart Button with Badge -->
-                                <a href="{% url 'cart' %}" class="circle-btn cart-btn bell-hover position-relative"
-                                        aria-label="View Cart">
-                                        <i class="fas fa-shopping-cart"></i>
-                                        {% if cart_count > 0 %}
-                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
-                                              style="font-size: 0.65rem; padding: 0.35em 0.6em; border: 2px solid #fff;">
-                                            {{ cart_count }}
-                                        </span>
-                                        {% endif %}
-                                </a>
-                                <!-- /Cart Button -->
+                        <!-- Mobile Toggle -->
+                        <div id="mobile-toggle" class="mobile-toggle-btn">
+                                <i class="fas fa-bars"></i>
                         </div>
                 </div>
         </div>
@@ -261,15 +182,87 @@
         }
 
         .navbar-container {
-                display: flex;
-                justify-content: space-evenly;
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
                 align-items: center;
                 width: 100%;
                 max-width: 1400px;
-                /* Increased width for 3 sections */
                 margin: 0 auto;
                 padding: 0 20px;
+                gap: 15px;
+                height: 100%;
+        }
+
+        @media (max-width: 991px) {
+                .navbar-container {
+                        grid-template-columns: 1fr auto;
+                }
+                .center-container {
+                        display: none; /* Hide desktop menu */
+                }
+                .left-container {
+                        display: flex;
+                }
+        }
+
+        @media (max-width: 576px) {
+                .left-container {
+                        gap: 8px;
+                }
+                .logo-circle img {
+                        max-height: 45px;
+                }
+                .right-container {
+                        gap: 8px;
+                }
+                .left-signup-btn {
+                        padding: 6px 10px;
+                        font-size: 0.7rem;
+                        min-width: 80px;
+                }
+                .lang-switch {
+                        min-width: 75px;
+                        transform: scale(0.85);
+                        transform-origin: right center;
+                }
+        }
+
+        @media (max-width: 400px) {
+                /* Extreme small screens - move signup to mobile menu to save space */
+                .right-container .left-signup-btn {
+                        display: none;
+                }
+                .nav-menu .mobile-signup-link {
+                        display: block !important;
+                }
+        }
+
+        /* --- 1. Left Section --- */
+        .left-container {
+                display: flex;
+                align-items: center;
                 gap: 20px;
+                justify-self: start;
+        }
+
+        .left-signup-btn {
+                padding: 8px 20px;
+                font-size: 0.85rem;
+        }
+
+        /* --- 2. Center Section --- */
+        .center-container {
+                justify-self: center;
+                display: flex;
+                align-items: center;
+        }
+
+        /* --- 3. Right Section --- */
+        .right-container {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                justify-self: end;
         }
 
         /* --- 1. Logo Box --- */
@@ -344,11 +337,7 @@
         }
 
         /* --- 3. Right Container --- */
-        .right-container {
-                display: flex;
-                align-items: center;
-                gap: 30px;
-        }
+        /* Replaced by grid-based container styles above */
 
         /* --- Navigation Links --- */
         /* .nav-links-wrapper styles are handled in media queries or default layout */
@@ -652,6 +641,7 @@
                 gap: 0.1px;
                 box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3);
                 min-width: 100px;
+                margin-top: 0 !important;
         }
 
         .lang-btn {
@@ -695,23 +685,7 @@
                 transform: translateX(100%);
         }
 
-        .notification-badge {
-                position: absolute;
-                top: -5px;
-                right: -5px;
-                background: #840606;
-                color: #fff;
-                font-size: 0.7rem;
-                font-weight: bold;
-                padding: 2px 6px;
-                border-radius: 50%;
-                border: 2px solid #fff;
-                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-                z-index: 10;
-        }
-
         @media (max-width: 480px) {
-
                 .lang-switch {
                         min-width: 90px;
                 }
@@ -808,6 +782,7 @@
                 font-size: 1.8rem;
                 cursor: pointer;
                 margin-left: 10px;
+                margin-top: 0 !important;
         }
 
         @media (max-width: 1100px) {
@@ -1205,9 +1180,147 @@
                 }
         }
 
-        {% include 'includes/notification_styles.html' %}
-</style>
+        .notifications-dropdown {
+                position: absolute;
+                top: calc(100% + 15px);
+                right: 0;
+                background: #fff;
+                min-width: 320px;
+                border-radius: 12px;
+                box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+                border: 2px solid #D4AF37;
+                opacity: 0;
+                visibility: hidden;
+                transform: translateY(-15px);
+                transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+                z-index: 1200;
+                overflow: hidden;
+        }
 
+        .notifications-dropdown.show {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0);
+        }
+
+        .notifications-header {
+                padding: 15px 20px;
+                background: #840606;
+                color: #fff;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-family: 'Cinzel', serif;
+                font-size: 0.9rem;
+        }
+
+        .mark-all-btn {
+                background: rgba(255, 255, 255, 0.2);
+                border: none;
+                color: #fff;
+                font-size: 0.75rem;
+                padding: 4px 10px;
+                border-radius: 4px;
+                cursor: pointer;
+                transition: background 0.3s;
+        }
+
+        .mark-all-btn:hover {
+                background: rgba(255, 255, 255, 0.3);
+        }
+
+        .notifications-list {
+                max-height: 400px;
+                overflow-y: auto;
+        }
+
+        .notification-item {
+                padding: 15px 20px;
+                display: flex;
+                gap: 15px;
+                border-bottom: 1px solid #f0f0f0;
+                transition: background 0.3s;
+                cursor: pointer;
+                text-decoration: none;
+        }
+
+        .notification-item.unread {
+                background: #fff9eb;
+        }
+
+        .notification-item:hover {
+                background: #fdf5e6;
+        }
+
+        .notification-icon {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                font-size: 1.1rem;
+        }
+
+        .notification-icon.booking_new {
+                background: #e3f2fd;
+                color: #1e88e5;
+        }
+
+        .notification-icon.booking_confirmed {
+                background: #e8f5e9;
+                color: #43a047;
+        }
+
+        .notification-icon.booking_cancelled {
+                background: #ffebee;
+                color: #e53935;
+        }
+
+        .notification-icon.enquiry_new {
+                background: #fff3e0;
+                color: #fb8c00;
+        }
+
+        .notification-icon.system_alert {
+                background: #f3e5f5;
+                color: #8e24aa;
+        }
+
+        .notification-title {
+                font-family: 'Cinzel', serif;
+                font-size: 0.85rem;
+                font-weight: bold;
+                color: #840606;
+                margin-bottom: 3px;
+        }
+
+        .notification-message {
+                font-family: 'Inter', sans-serif !important;
+                font-size: 0.8rem;
+                color: #555;
+                line-height: 1.4;
+        }
+
+        .notification-time {
+                font-size: 0.7rem;
+                color: #999;
+                margin-top: 5px;
+        }
+
+        .no-notifications {
+                padding: 40px 20px;
+                text-align: center;
+                color: #999;
+        }
+
+        .no-notifications i {
+                font-size: 2rem;
+                margin-bottom: 10px;
+                opacity: 0.3;
+        }
+</style>
 
 
 
@@ -1235,28 +1348,6 @@
                                 }
                         });
                 }
-
-                // --- Notification Dropdown Logic (Event Delegation for HTMX support) ---
-                document.addEventListener('click', function (e) {
-                        const toggleBtn = e.target.closest('#notificationToggleBtn');
-                        const dropdown = document.getElementById('notificationsDropdown');
-                        const profileDropdown = document.getElementById('profileDropdown') || document.getElementById('devoteeDropdown');
-
-                        if (toggleBtn) {
-                                e.stopPropagation();
-                                if (dropdown) {
-                                        dropdown.classList.toggle('show');
-                                        // Close profile dropdown if open
-                                        if (profileDropdown) profileDropdown.classList.remove('show');
-                                }
-                        } else if (dropdown && dropdown.classList.contains('show')) {
-                                // Close if clicking outside the dropdown
-                                if (!dropdown.contains(e.target)) {
-                                        dropdown.classList.remove('show');
-                                }
-                        }
-                });
-
 
                 // --- Language Switch Logic ---
                 window.setLang = function (lang) {

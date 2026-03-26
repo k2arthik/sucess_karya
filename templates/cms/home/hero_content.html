@@ -63,12 +63,10 @@
                 <span class="d-block text-gold-large">
                     {{ hero.title_gold|default:"AUTHENTIC VEDIC POOJA" }}
                 </span>
-                <span class="d-block text-gold-large line-2">
+                <span class="d-block text-gold-large ">
                     {{ hero.title_ivory|default:"SERVICES BY" }}
                 </span>
-                <span class="d-block text-gold-large">
-                    EXPERIENCED PUROHITS
-                </span>
+                
             </h1>
 
             <div class="divider-ornate">
@@ -130,7 +128,7 @@
         left: 0;
         width: 100%;
         height: 250px;
-        background: linear-gradient(to bottom, transparent, rgba(255, 252, 245, 1));
+        background: linear-gradient(to bottom, transparent, rgba(255, 252, 245, 0.98));
         z-index: 5;
         pointer-events: none;
     }
@@ -325,8 +323,9 @@
     .btn-hero-primary:hover {
         transform: translateY(-5px) scale(1.03);
         box-shadow: 0 15px 35px rgba(255, 215, 0, 0.7), inset 0 0 15px rgba(255, 255, 255, 0.7);
-        color: #400000;
+        color:   #F5E8BF;
         border-color: #fff;
+        background:#800000;
     }
 
     .btn-shimmer {
@@ -342,7 +341,7 @@
 
     .btn-hero-secondary {
         padding: 18px 45px;
-        background: transparent;
+        background:#800000;
         border: 2px solid #D4AF37;
         border-radius: 50px;
         text-decoration: none;
@@ -427,28 +426,83 @@
 
     /* --- Responsive --- */
     @media (max-width: 768px) {
-        .hero-title .text-gold-shiny {
-            font-size: 2rem !important;
-            line-height: 1.4 !important;
+        .hero-container {
+            padding-top: 140px; /* Increased space for fixed navbar and language toggle */
+            align-items: center;
+            justify-content: flex-start;
         }
 
-        .hero-title .text-ivory {
-            display: none;
+        .text-gold-large {
+            font-size: 2rem !important; /* Scaled down for better fit */
+            line-height: 1.3 !important;
+            text-shadow: 1px 2px 8px rgba(0, 0, 0, 0.9);
+        }
+
+        .hero-title {
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            width: 100%;
         }
 
         .hero-card {
-            padding: 40px 20px;
+            padding: 10px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero-subtitle {
+            font-size: 1.05rem;
+            max-width: 100%;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            color: #fff; /* Brighter for mobile readability */
         }
 
         .hero-actions {
             flex-direction: column;
-            gap: 15px;
+            gap: 12px;
+            width: 90%;
+            margin: 0 auto 20px;
         }
 
         .btn-hero-primary,
         .btn-hero-secondary {
             width: 100%;
             text-align: center;
+            padding: 14px 20px;
+            font-size: 0.95rem;
+        }
+
+        .hero-om {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .divider-ornate {
+            margin: 15px 0;
+        }
+
+        .hero-section {
+            height: auto;
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .text-gold-large {
+            font-size: 1.6rem !important; /* Further reduction for narrow screens */
+        }
+
+        .hero-container {
+            padding-top: 130px;
+        }
+
+        .btn-hero-primary,
+        .btn-hero-secondary {
+            padding: 12px 15px;
         }
     }
 </style>

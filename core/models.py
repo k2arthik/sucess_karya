@@ -243,7 +243,6 @@ class PriestAvailability(models.Model):
 class Booking(models.Model):
     """Manages bookings made by devotees for priest services."""
     STATUS_CHOICES = [
-        ('in_cart', 'In Cart'),
         ('pending_payment', 'Pending Payment'),
         ('pending', 'Pending Confirmation'),
         ('payment_completed', 'Payment Completed'),
@@ -328,12 +327,13 @@ class Booking(models.Model):
     class Meta:
         ordering = ['-booking_date', '-start_time']
         indexes = [
-            models.Index(fields=['assigned_purohit', 'booking_date', 'status']),
+            models.Index(fields=['priest', 'booking_date', 'status']),
+            models.Index(fields=['additional_priest', 'booking_date', 'status']),
             models.Index(fields=['devotee', 'status']),
         ]
     
     def __str__(self):
-        return f"{self.devotee_name} - {self.assigned_purohit.fullname} - {self.booking_date}"
+        return f"{self.devotee_name} - {self.priest.fullname} - {self.booking_date}"
     
     def clean(self):
         """Validate booking basic requirements (relaxed for flexibility)."""

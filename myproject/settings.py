@@ -29,7 +29,7 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-f2m(*3_5mbkb)5g7bk+l8
 DEBUG = config('DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = ['*']
-SITE_URL = 'http://localhost:8001'
+SITE_URL = 'http://127.0.0.1:8000'
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:8001',
     'http://127.0.0.1:8001',
@@ -56,7 +56,10 @@ INSTALLED_APPS = [
     'ckeditor',
     'ckeditor_uploader',
     'django_recaptcha',
+<<<<<<< HEAD
     'storages',
+=======
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
     # 'debug_toolbar',
     # 'silk',
 ]
@@ -103,11 +106,19 @@ WSGI_APPLICATION = 'myproject.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
+<<<<<<< HEAD
         'NAME': config('DB_NAME', default='karya'),
         'USER': config('DB_USER', default='postgres'),
         'PASSWORD': config('DB_PASSWORD', default='6100'),
         'HOST': config('DB_HOST', default='localhost'),
         'PORT': config('DB_PORT', default='5432'),
+=======
+        'NAME': 'karya',
+        'USER': 'postgres',
+        'PASSWORD': '6100',
+        'HOST': 'localhost',
+        'PORT': '5432',
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
     }
 }
 
@@ -219,6 +230,14 @@ CACHES = {
 # ── Booking Configuration ──────────────────────────────────────────────────────
 # Minimum hours in advance a devotee must book a priest's slot
 BOOKING_ADVANCE_HOURS = 48
+
+# ── reCAPTCHA Configuration ────────────────────────────────────────────────────
+# Test keys from Google - work locally without domain verification
+# Replace with real keys from https://www.google.com/recaptcha/admin before production
+RECAPTCHA_PUBLIC_KEY  = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'  # Google test key
+RECAPTCHA_PRIVATE_KEY = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe'  # Google test key
+RECAPTCHA_REQUIRED_SCORE = 0.85  # Only used for v3
+SILENCED_SYSTEM_CHECKS = ['django_recaptcha.recaptcha_test_key_error']  # suppress test key warning
 
 # ── Production Performance ────────────────────────────────────────────────────
 # SESSION_COOKIE_AGE: Keep sessions alive for 7 days (reduces login friction)

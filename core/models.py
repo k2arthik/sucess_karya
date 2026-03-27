@@ -58,6 +58,12 @@ def seo_og_upload_path(*args, **kwargs): return general_gallery_path(*args, **kw
 
 
 
+def validate_hyderabad(value):
+    """Validator for city/address fields that must include Hyderabad."""
+    # This mirrors migration intent: enforce Hyderabad-related customer data.
+    if not value or 'hyderabad' not in value.strip().lower():
+        raise ValidationError("Address must include 'Hyderabad'.")
+
 
 class PriestProfile(models.Model):
     STATUS_CHOICES = [
@@ -240,6 +246,71 @@ class PriestAvailability(models.Model):
             raise ValidationError("Evening start time must be before end time.")
 
 
+<<<<<<< HEAD
+=======
+class TemporarySlotLock(models.Model):
+    """
+    Temporary lock on a priest's slot to prevent overbooking during checkout.
+    Locks should expire automatically (e.g., after 15 minutes).
+    """
+    SLOT_CHOICES = [
+        ('morning', 'Morning'),
+        ('afternoon', 'Afternoon'),
+        ('evening', 'Evening'),
+        ('custom', 'Custom Time'),
+    ]
+
+    priest = models.ForeignKey(PriestProfile, on_delete=models.CASCADE, related_name='temp_locks')
+    date = models.DateField()
+    slot_type = models.CharField(max_length=20, choices=SLOT_CHOICES, null=True, blank=True)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    token = models.UUIDField(default=uuid.uuid4, editable=False)
+    
+    expires_at = models.DateTimeField()
+    is_active = models.BooleanField(default=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['priest', 'date', 'slot_type', 'is_active']),
+            models.Index(fields=['expires_at']),
+        ]
+        verbose_name = 'Temporary Slot Lock'
+        verbose_name_plural = 'Temporary Slot Locks'
+
+    def __str__(self):
+        return f"Lock for {self.priest.fullname} on {self.date} ({self.slot_type})"
+
+    def is_expired(self):
+        return timezone.now() >= self.expires_at
+
+    def release(self):
+        self.is_active = False
+        self.save()
+
+    @classmethod
+    def refresh_session_locks(cls, token, minutes=15):
+        """
+        Resets the expiration timer for all active locks in a given session.
+        Implemented for the Dynamic Sliding Timer requirement.
+        """
+        if not token:
+            return 0
+        
+        from django.utils import timezone
+        from datetime import timedelta
+        
+        new_expiration = timezone.now() + timedelta(minutes=minutes)
+        return cls.objects.filter(
+            token=token, 
+            is_active=True,
+            expires_at__gt=timezone.now()
+        ).update(expires_at=new_expiration)
+
+
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
 class Booking(models.Model):
     """Manages bookings made by devotees for priest services."""
     STATUS_CHOICES = [

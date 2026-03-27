@@ -187,4 +187,8 @@ def generate_purohit_registration_pdf(profile) -> bytes:
 
     doc.build(story)
     buffer.seek(0)
+<<<<<<< HEAD
     return buffer.read()
+=======
+    return buffer.read()
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380

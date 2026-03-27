@@ -971,6 +971,7 @@
         });
     });
     document.addEventListener('DOMContentLoaded', function () {
+<<<<<<< HEAD
 
         const dateInput = document.getElementById('serviceDate');
         const slotSelect = document.getElementById('serviceSlot');
@@ -994,17 +995,33 @@
 
         dateInput.setAttribute("min", `${y}-${m}-${d}`);
 
+=======
+        var lang = "{{ request.GET.language }}";
+        if (lang) {
+            document.getElementById("languageSelect").value = lang;
+        }
+        const dateInput = document.getElementById('serviceDate') || document.getElementById('service_date'); // Compatibility
+        const langSelect = document.getElementById('languageSelect');
+        const slotSelect = document.getElementById('serviceSlot');
+        const slotLoading = document.getElementById('slotLoading');
+
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
         async function updateSlots() {
 
             const selectedDate = dateInput.value;
+            const selectedLang = langSelect.value;
             if (!selectedDate) return;
 
             slotLoading.style.display = 'block';
             slotSelect.disabled = true;
 
             try {
+<<<<<<< HEAD
 
                 const response = await fetch(`/api/availability/service/{{ service_slug }}/?date=${selectedDate}`);
+=======
+                const response = await fetch(`/api/availability/service/{{ service_slug }}/?date=${selectedDate}&language=${selectedLang}`);
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
                 const availability = await response.json();
 
                 const slots = [
@@ -1050,9 +1067,14 @@
 
         });
 
+<<<<<<< HEAD
     if (slotSelect.value && document.getElementById(`slot-${slotSelect.value}`).disabled) {
         slotSelect.value = '';
     }
+=======
+        dateInput.addEventListener('change', updateSlots);
+        langSelect.addEventListener('change', updateSlots);
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
 
         } catch (error) {
         console.error('Error fetching availability:', error);

@@ -122,9 +122,30 @@
                                 </div>
                         {% endif %}
 
+<<<<<<< HEAD
                         <!-- Mobile Toggle -->
                         <div id="mobile-toggle" class="mobile-toggle-btn">
                                 <i class="fas fa-bars"></i>
+=======
+                                <!-- Mobile Toggle -->
+                                <div id="mobile-toggle" class="mobile-toggle-btn">
+                                        <i class="fas fa-bars"></i>
+                                </div>
+                                {% if user.is_authenticated and user|is_devotee %}
+                                <!-- Cart Button with Badge -->
+                                <a href="{% url 'cart' %}" class="circle-btn cart-btn bell-hover position-relative"
+                                        aria-label="View Cart">
+                                        <i class="fas fa-shopping-cart"></i>
+                                        {% if cart_count > 0 %}
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
+                                              style="font-size: 0.65rem; padding: 0.35em 0.6em; border: 2px solid #fff;">
+                                            {{ cart_count }}
+                                        </span>
+                                        {% endif %}
+                                </a>
+                                <!-- /Cart Button -->
+                                {% endif %}
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380
                         </div>
                 </div>
         </div>

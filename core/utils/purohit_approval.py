@@ -359,4 +359,8 @@ def notify_purohit_status_update(profile):
 
     except Exception:
         import logging
+<<<<<<< HEAD
         logging.getLogger(__name__).exception(f"Failed to send status notification for purohit #{profile.id}")
+=======
+        logging.getLogger(__name__).exception(f"Failed to send status notification for purohit #{profile.id}")
+>>>>>>> 8685380187d52ff19db18657235b7bf3e4101380

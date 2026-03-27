@@ -17,8 +17,8 @@ def calculate_refund_amount(booking) -> Decimal:
     Compute refund amount based on cancellation policy:
 
         > 24h before ritual  →  90% refund
-        0–24h before ritual  →  50% refund
-        Past start time      →   0% refund
+        2–24h before ritual →  40% refund
+        < 2h before ritual  →   0% refund
     """
     now = timezone.now()
     ritual_dt = timezone.make_aware(
@@ -28,8 +28,8 @@ def calculate_refund_amount(booking) -> Decimal:
 
     if hours_left > 24:
         return Decimal(str(booking.amount)) * Decimal('0.9')
-    elif hours_left > 0:
-        return Decimal(str(booking.amount)) * Decimal('0.5')
+    elif hours_left > 2:
+        return Decimal(str(booking.amount)) * Decimal('0.4')
     else:
         return Decimal('0')
 

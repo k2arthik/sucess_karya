@@ -697,20 +697,21 @@
         if (lang) {
             document.getElementById("languageSelect").value = lang;
         }
-        const dateInput = document.getElementById('serviceDate');
+        const dateInput = document.getElementById('serviceDate') || document.getElementById('service_date'); // Compatibility
+        const langSelect = document.getElementById('languageSelect');
         const slotSelect = document.getElementById('serviceSlot');
         const slotLoading = document.getElementById('slotLoading');
 
-
         async function updateSlots() {
             const selectedDate = dateInput.value;
+            const selectedLang = langSelect.value;
             if (!selectedDate) return;
 
             slotLoading.style.display = 'block';
             slotSelect.disabled = true;
 
             try {
-                const response = await fetch(`/api/availability/service/{{ service_slug }}/?date=${selectedDate}`);
+                const response = await fetch(`/api/availability/service/{{ service_slug }}/?date=${selectedDate}&language=${selectedLang}`);
                 const availability = await response.json();
 
                 // Clear existing options except the first one
@@ -772,6 +773,7 @@
         }
 
         dateInput.addEventListener('change', updateSlots);
+        langSelect.addEventListener('change', updateSlots);
 
         if (dateInput.value) updateSlots();
     });

@@ -190,6 +190,7 @@
                                 <div id="mobile-toggle" class="mobile-toggle-btn">
                                         <i class="fas fa-bars"></i>
                                 </div>
+                                {% if user.is_authenticated and user|is_devotee %}
                                 <!-- Cart Button with Badge -->
                                 <a href="{% url 'cart' %}" class="circle-btn cart-btn bell-hover position-relative"
                                         aria-label="View Cart">
@@ -202,6 +203,7 @@
                                         {% endif %}
                                 </a>
                                 <!-- /Cart Button -->
+                                {% endif %}
                         </div>
                 </div>
         </div>

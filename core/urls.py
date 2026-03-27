@@ -47,6 +47,9 @@ urlpatterns = [
     path('resend-otp/', views.resend_otp, name='resend_otp'),
     path('logout/', views.logout_view, name='logout'),
     path('cart/', views.cart, name='cart'),
+    path('cart/remove/<int:booking_id>/', views.remove_from_cart, name='remove_from_cart'),
+    path('cart/clear/', views.clear_cart, name='clear_cart'),
+
     path('purohit/login/', views.purohit_login, name='purohit_login'),
     path('purohit/logout/', views.purohit_logout, name='purohit_logout'),
     path('purohit/signup/', views.purohit_signup, name='purohit_signup'),

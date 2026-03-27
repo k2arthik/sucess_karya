@@ -31,3 +31,13 @@ def cart_count(request):
         count = Booking.objects.filter(devotee=request.user, status='in_cart').count()
         return {'cart_count': count}
     return {'cart_count': 0}
+
+def notification_count(request):
+    """
+    Inject the count of unread notifications into every template.
+    """
+    if request.user.is_authenticated:
+        from .models import Notification
+        count = Notification.objects.filter(user=request.user, is_read=False).count()
+        return {'unread_notifications_count': count}
+    return {'unread_notifications_count': 0}

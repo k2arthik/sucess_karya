@@ -27,7 +27,7 @@ SECRET_KEY = 'django-insecure-f2m(*3_5mbkb)5g7bk+l8f@!q&v_5k0(xoiawze_tx3z3b7hcs
 DEBUG =True
 
 ALLOWED_HOSTS = ['*']
-SITE_URL = 'http://localhost:8001'
+SITE_URL = 'http://127.0.0.1:8000'
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:8001',
     'http://127.0.0.1:8001',
@@ -53,7 +53,7 @@ INSTALLED_APPS = [
     'payments',
     'ckeditor',
     'ckeditor_uploader',
-    #'django-recaptcha',
+    'django_recaptcha',
     # 'debug_toolbar',
     # 'silk',
 ]
@@ -102,7 +102,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'karya',
         'USER': 'postgres',
-        'PASSWORD': '7032',
+        'PASSWORD': '6100',
         'HOST': 'localhost',
         'PORT': '5432',
     }
@@ -192,6 +192,14 @@ CACHES = {
 # ── Booking Configuration ──────────────────────────────────────────────────────
 # Minimum hours in advance a devotee must book a priest's slot
 BOOKING_ADVANCE_HOURS = 48
+
+# ── reCAPTCHA Configuration ────────────────────────────────────────────────────
+# Test keys from Google - work locally without domain verification
+# Replace with real keys from https://www.google.com/recaptcha/admin before production
+RECAPTCHA_PUBLIC_KEY  = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI'  # Google test key
+RECAPTCHA_PRIVATE_KEY = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe'  # Google test key
+RECAPTCHA_REQUIRED_SCORE = 0.85  # Only used for v3
+SILENCED_SYSTEM_CHECKS = ['django_recaptcha.recaptcha_test_key_error']  # suppress test key warning
 
 # ── Production Performance ────────────────────────────────────────────────────
 # SESSION_COOKIE_AGE: Keep sessions alive for 7 days (reduces login friction)

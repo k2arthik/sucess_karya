@@ -1,4 +1,4 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% load static %}
 {% load auth_extras %}
 
@@ -811,6 +811,9 @@
                 {% for avail in upcoming_availabilities %}
                 {% if avail.has_visible_slots %}
                 <div class="avail-card">
+                    <div style="font-weight: bold; font-size: 0.85rem; color: var(--maroon); margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px;">
+                        {{ avail.date|date:"d M Y" }}
+                    </div>
                     {% if avail.is_morning_visible %}
                     <span class="slot-pill slot-morning">Morning</span>
                     {% endif %}

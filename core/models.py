@@ -17,6 +17,12 @@ def validate_mobile(value):
         raise ValidationError("Mobile number must be exactly 10 digits.")
 
 
+def validate_hyderabad(value):
+    """Validator for city/address fields that must include Hyderabad."""
+    # This mirrors migration intent: enforce Hyderabad-related customer data.
+    if not value or 'hyderabad' not in value.strip().lower():
+        raise ValidationError("Address must include 'Hyderabad'.")
+
 
 class PriestProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='priest_profile')
@@ -258,6 +264,25 @@ class TemporarySlotLock(models.Model):
     def release(self):
         self.is_active = False
         self.save()
+
+    @classmethod
+    def refresh_session_locks(cls, token, minutes=15):
+        """
+        Resets the expiration timer for all active locks in a given session.
+        Implemented for the Dynamic Sliding Timer requirement.
+        """
+        if not token:
+            return 0
+        
+        from django.utils import timezone
+        from datetime import timedelta
+        
+        new_expiration = timezone.now() + timedelta(minutes=minutes)
+        return cls.objects.filter(
+            token=token, 
+            is_active=True,
+            expires_at__gt=timezone.now()
+        ).update(expires_at=new_expiration)
 
 
 class Booking(models.Model):

@@ -216,11 +216,49 @@
         border-radius: 20px;
         padding: 30px;
         border: 2px solid var(--accent-gold);
-        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 15px 40px rgba(132, 6, 6, 0.08);
         position: sticky;
         top: 100px; /* Adjusted for better visibility below navbar */
         height: fit-content;
         z-index: 10;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* Timer Styles */
+    .timer-container {
+        background: linear-gradient(135deg, #fff9eb, #fff3d6);
+        border: 1px solid var(--accent-gold);
+        border-radius: 15px;
+        padding: 15px;
+        text-align: center;
+        margin-bottom: 10px;
+        box-shadow: inset 0 2px 10px rgba(212, 175, 55, 0.1);
+    }
+    
+    .timer-title {
+        color: var(--primary-maroon);
+        font-family: 'Inter', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 5px;
+    }
+    
+    .timer-display {
+        font-family: 'Cinzel', serif;
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: #d9534f; /* Alert red */
+        text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+    }
+    
+    .timer-warning {
+        font-size: 0.75rem;
+        color: #666;
+        margin-top: 5px;
     }
 
     /* Summary Styles (Restored) */
@@ -325,9 +363,12 @@
         </header>
 
         {% if cart_items %}
-        <div class="cart-card animate__animated animate__fadeInUp">
-            <div class="cart-table-wrapper">
-                <table class="cart-table">
+        <div class="cart-summary-section animate__animated animate__fadeInUp">
+            <!-- Left Column: Cart Table & Actions -->
+            <div class="cart-left-column">
+                <div class="cart-card">
+                    <div class="cart-table-wrapper">
+                        <table class="cart-table">
                     <thead>
                         <tr>
                             <th>Ritual Service</th>
@@ -368,8 +409,7 @@
             </div>
         </div>
 
-        <div class="cart-summary-section animate__animated animate__fadeInUp" style="animation-delay: 0.2s;">
-            <div class="cart-actions-left">
+            <div class="cart-actions-left" style="margin-top: 20px;">
                 <a href="{% url 'services' %}" class="btn-outline-gold">
                     <i class="fas fa-plus-circle"></i> ADD ANOTHER SERVICE
                 </a>
@@ -377,36 +417,53 @@
                     <i class="fas fa-broom"></i> CLEAR ALL
                 </a>
             </div>
+        </div>
 
+        <!-- Right Column: Checkout Sticky Card -->
+        <div class="cart-right-column">
             <div class="checkout-card">
-                <div class="summary-row">
-                    <span class="summary-label">Subtotal</span>
-                    <span class="summary-value">₹{{ total_amount }}</span>
+                
+                {% if remaining_seconds is not None %}
+                <div class="timer-container" id="cartTimerContainer">
+                    <div class="timer-title"><i class="fas fa-hourglass-half"></i> Slots Reserved For</div>
+                    <div class="timer-display" id="cartTimerDisplay">00:00</div>
+                    <div class="timer-warning">Complete booking before timer expires</div>
                 </div>
-                <div class="summary-row">
-                    <span class="summary-label">Convenience Fee</span>
-                    <span class="summary-value">FREE</span>
-                </div>
-                <div class="summary-row total-row">
-                    <span class="total-label">Payable Total</span>
-                    <span class="total-value">₹{{ total_amount }}</span>
+                {% endif %}
+
+                <div class="summary-details">
+                    <div class="summary-row">
+                        <span class="summary-label">Subtotal</span>
+                        <span class="summary-value">₹{{ total_amount }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Convenience Fee</span>
+                        <span class="summary-value">FREE</span>
+                    </div>
+                    <div class="summary-row total-row">
+                        <span class="total-label">Payable Total</span>
+                        <span class="total-value">₹{{ total_amount }}</span>
+                    </div>
                 </div>
 
                 <form action="{% url 'create_payment' %}" method="POST">
                     {% csrf_token %}
                     <input type="hidden" name="cart_total" value="{{ total_amount }}">
-                    <button type="submit" class="btn-checkout">
+                    <button type="submit" class="btn-checkout" id="checkoutBtn">
                         PROCEED TO PAYMENT <i class="fas fa-arrow-right"></i>
                     </button>
                 </form>
 
-                <div style="text-align: center; margin-top: 20px;">
+                <div style="text-align: center;">
                     <img src="{% static 'images/payments-trusted.png' %}" alt="Trusted Payments"
                         style="height: 25px; opacity: 0.7;">
                     <p class="small text-muted mt-2">100% Secure Transaction via UPI / Razorpay</p>
                 </div>
             </div>
         </div>
+        <!-- End Right Column -->
+        </div>
+        <!-- End Grid Section -->
 
         {% else %}
         <div class="empty-cart-view animate__animated animate__fadeIn">
@@ -422,4 +479,67 @@
 
     </div>
 </div>
+
+{% block extra_js %}
+{% if remaining_seconds is not None %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        let remainingSeconds = parseInt("{{ remaining_seconds|default:'0' }}", 10);
+        const timerDisplay = document.getElementById('cartTimerDisplay');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const timerContainer = document.getElementById('cartTimerContainer');
+
+        function updateTimerDisplay() {
+            if (remainingSeconds <= 0) {
+                timerDisplay.textContent = "EXPIRED";
+                timerDisplay.style.color = "#999";
+                checkoutBtn.disabled = true;
+                checkoutBtn.style.opacity = "0.5";
+                checkoutBtn.innerHTML = "SESSION EXPIRED <i class='fas fa-times-circle'></i>";
+                
+                // Show a user-friendly alert when expired
+                if(timerContainer && !timerContainer.classList.contains('expired')) {
+                    timerContainer.classList.add('expired');
+                    Swal.fire({
+                        title: 'Session Expired',
+                        text: 'Your reserved slots have been released. Please add them to your cart again.',
+                        icon: 'warning',
+                        confirmButtonText: 'Refresh Cart',
+                        confirmButtonColor: '#840606'
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                }
+                return;
+            }
+
+            const minutes = Math.floor(remainingSeconds / 60);
+            const seconds = remainingSeconds % 60;
+            
+            // Format with leading zeros
+            const minStr = minutes < 10 ? '0' + minutes : minutes;
+            const secStr = seconds < 10 ? '0' + seconds : seconds;
+            
+            timerDisplay.textContent = `${minStr}:${secStr}`;
+            
+            // Add pulse effect when under 2 minutes
+            if (remainingSeconds < 120) {
+                timerDisplay.style.color = "#ff0000";
+                if (remainingSeconds % 2 === 0) {
+                    timerDisplay.style.opacity = "0.5";
+                } else {
+                    timerDisplay.style.opacity = "1";
+                }
+            }
+            
+            remainingSeconds--;
+        }
+
+        // Initial call and set interval
+        updateTimerDisplay();
+        setInterval(updateTimerDisplay, 1000);
+    });
+</script>
+{% endif %}
+{% endblock %}
 {% endblock %}

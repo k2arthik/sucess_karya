@@ -1,2 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Django
+*.log
+db.sqlite3
+media/
+staticfiles/
+
+# Environment
+.env
+verify_*.py
 venv/
+env/
+
+# VS Code / IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Debug / temp
+*.txt
+debug_*.py
+test_*.py
+trace*.txt
+tmp/
+
+# Cache
+*.cache
+# Python
+__pycache__/
+*.pyc
+
+# Env
 venv/
+.env
+
+# Media
+media/
+
+# Debug & scripts
+debug_*.py
+test_*.py
+check_*.py
+find_*.py
+verify_*.py
+inspect_*.py
+run_tests_*.py
+probe_*.py
+repro_*.py
+
+# Reports
+*.txt
+*.json
+*.csv
+
+# Images (optional)
+*.png
+*.jpg
+*.jpeg
+
+# PowerShell
+*.ps1

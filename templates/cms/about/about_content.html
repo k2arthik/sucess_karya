@@ -28,7 +28,7 @@
         align-items: center;
         justify-content: center;
         color: var(--white);
-        margin-top: -80px; 
+        margin-top: -40px; 
     }
 
     .about-hero-overlay {
@@ -59,7 +59,7 @@
     }
 
     .hero-subtitle {
-        font-family: 'Cinzel', serif;
+        font-family:'Playfair Display', serif;
         font-size: 1.1rem;
         color: #D4AF37;
         margin-top: 5px;
@@ -93,7 +93,7 @@
 
     .vision-image-single img {
         width: 100%;
-        height: 600px; /* Increased from 500px */
+        height: 400px; /* Decreased to match content better */
         object-fit: cover;
         display: block;
         transition: transform 0.6s ease;
@@ -173,9 +173,9 @@
 
     .attractive-mission-card {
         background: var(--white);
-        padding: 50px 40px;
-        border-radius: 30px 5px 30px 5px; /* Unique asymmetrical shape */
-        box-shadow: 0 15px 45px rgba(0,0,0,0.04);
+        padding: 30px 25px; /* Decreased padding */
+        border-radius: 30px 5px 30px 5px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.04);
         border: 1px solid rgba(212, 175, 55, 0.2);
         transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         text-align: center;
@@ -186,7 +186,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        min-height: 420px; /* Ensure uniform height and centering */
+        min-height: 320px; /* Decreased min-height */
     }
 
     .attractive-mission-card::before {
@@ -212,16 +212,16 @@
     }
 
     .attractive-mission-card .mission-icon {
-        width: 80px;
-        height: 80px;
+        width: 60px; /* Decreased size */
+        height: 60px;
         background: rgba(132, 6, 6, 0.05);
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin: 0 auto 30px;
+        margin: 0 auto 20px;
         color: var(--deep-red);
-        font-size: 2rem;
+        font-size: 1.5rem; /* Decreased font size */
         transition: all 0.5s;
     }
 
@@ -234,8 +234,8 @@
     .attractive-mission-card h3 {
         font-family: 'Cinzel', serif;
         color: var(--deep-red);
-        font-size: 1.6rem;
-        margin-bottom: 20px;
+        font-size: 1.3rem; /* Adjusted for smaller card */
+        margin-bottom: 15px;
         font-weight: 800;
     }
 
@@ -280,8 +280,8 @@
 <section class="about-hero">
     <div class="about-hero-overlay"></div>
     <div class="container about-hero-container">
-        <h1 class="hero-title">Our Sacred Story</h1>
-        <p class="hero-subtitle">Preserving ancient Vedic traditions with modern transparency and devotion.</p>
+        <h1 class="hero-title">About Us</h1>
+        <p class="hero-subtitle" >Upholding Vedic traditions, we are committed to providing authentic worship services to devotees worldwide.</p>
     </div>
 </section>
 
@@ -290,18 +290,18 @@
     <div class="container">
         <div class="vision-grid">
             <div class="vision-image-single">
-                <img src="{% static 'images/temple_first_image.png' %}" alt="Our Vision" class="main-vision-img">
+                <img src="{% static 'images/vision.png' %}" alt="Our Vision" class="main-vision-img">
             </div>
             
             <div class="vision-content-normal">
-                <span class="vision-tag">Our Divine Vision</span>
-                <h2 class="vision-heading">Restoring the Eternal Connection</h2>
+
+                <h2 class="vision-heading">Our Goal</h2>
                 <div class="divine-divider" style="justify-content: flex-start; margin-bottom: 30px; gap: 8px; display: flex; align-items: center;">
                     <span class="dot" style="width: 10px; height: 10px; background: var(--primary-gold); border-radius: 50%;"></span>
                     <span class="line" style="height: 3px; width: 80px; background: linear-gradient(90deg, var(--primary-gold), transparent);"></span>
                 </div>
                 <div class="vision-desc">
-                    "To become the global bridge that reunites modern generations with their spiritual roots, ensuring that every household can experience the divine grace of authentic Vedic rituals with absolute transparency and devotion."
+          We provide a platform that enables devotees to easily book pujas and experience spiritual services under the guidance of priests well-versed in Vedic knowledge. Our objective is to make these services easily accessible to everyone, thereby fostering a sense of spiritual fulfillment.
                 </div>
                 <div style="margin-top: 40px; color: var(--primary-gold); font-size: 2rem; opacity: 0.6;">
                    <i class="fas fa-om"></i>
@@ -315,7 +315,7 @@
 <section class="mission-section">
     <div class="container">
         <div class="sankalp-header">
-            <span class="sub-heading">Foundation of Faith</span>
+
             <h2 class="main-heading">Our Sacred Mission</h2>
             <div class="header-ornament">
                 <span class="ornament-line"></span>
@@ -330,18 +330,18 @@
                 <div class="mission-icon">
                     <i class="fas fa-scroll"></i>
                 </div>
-                <h3>Vedic Shastras</h3>
-                <p>Maintaining the absolute purity of Vedic rituals. Every puja is performed strictly according to the ancient Shastras by certified Pandits.</p>
+                <h3>Community</h3>
+                <p>We serve as a platform that connects priests who have studied traditional Vedic education with devotees. Distance is no longer a barrier for devotees to receive puja services, wherever they are</p>
                 <div class="card-decoration"><i class="fas fa-om"></i></div>
             </div>
 
             <!-- Card 2 -->
             <div class="attractive-mission-card">
                 <div class="mission-icon">
-                    <i class="fas fa-globe-om"></i>
+                    <i class="fas fa-globe"></i>
                 </div>
-                <h3>Global Access</h3>
-                <p>Connecting devotees with learned Purohits from sacred hubs like Kashi and Haridwar. Geography is no longer a barrier to your devotion.</p>
+                <h3>Expertise</h3>
+                <p>We are dedicated to always preserving the purity of Vedic rituals. We perform every puja strictly according to the scriptures.</p>
                 <div class="card-decoration"><i class="fas fa-dharmachakra"></i></div>
             </div>
 
@@ -351,7 +351,7 @@
                     <i class="fas fa-hand-holding-heart"></i>
                 </div>
                 <h3>Divine Seva</h3>
-                <p>Beyond rituals, we aim to serve temple communities and support Vedic Pathshalas, ensuring our heritage continues to burn bright.</p>
+                <p>Our goal is to support the temple community and provide assistance to Vedic schools.</p>
                 <div class="card-decoration"><i class="fas fa-heart"></i></div>
             </div>
         </div>
@@ -359,6 +359,7 @@
 </section>
 
 <!-- 4. Story Section -->
+ 
 <section class="story-section">
     <div class="container">
         <div class="story-layout">
@@ -367,20 +368,22 @@
             </div>
             
             <div class="vision-content-normal">
-                <span class="vision-tag">Founded on Faith</span>
-                <h2 class="vision-heading">A Journey Through Time</h2>
+
+                <h2 class="vision-heading">Founded with faith</h2>
                 <div class="divine-divider" style="justify-content: flex-start; margin-bottom: 30px; gap: 8px; display: flex; align-items: center;">
                     <span class="dot" style="width: 10px; height: 10px; background: var(--primary-gold); border-radius: 50%;"></span>
                     <span class="line" style="height: 3px; width: 80px; background: linear-gradient(90deg, var(--primary-gold), transparent);"></span>
                 </div>
                 <p style="font-size: 1.15rem; color: var(--text-dark); line-height: 1.9; margin-bottom: 25px;">
-                    The Karya Siddhi Portal was born from a singular mission: to restore the ease of performing authentic spiritual rituals in a fast-paced world.
+                    Our aim is to provide easy access to worship services as per Vedic traditions. Our platform helps devotees to perform pujas easily, even from a distance.
+
+Through our platform, we connect experienced and trusted priests with devotees. Every puja is performed with devotion, with the right mantras and following Vedic traditions.
                 </p>
                 <p style="font-size: 1.15rem; color: var(--text-dark); line-height: 1.9; margin-bottom: 30px;">
-                    By combining technology with time-honored Vedic practices, we've created a gateway where authenticity is always guaranteed.
+                    
                 </p>
                 <div style="margin-top: 35px;">
-                    <a href="{% url 'services' %}" class="btn-divine" style="display: inline-block; padding: 15px 40px; background: var(--deep-red); color: white; text-decoration: none; border-radius: 50px; font-family: 'Cinzel', serif; font-weight: 700; border: 2px solid var(--primary-gold);">Seek Divine Blessings</a>
+                    <a href="{% url 'services' %}" class="btn-divine" style="display: inline-block; padding: 15px 40px; background: var(--deep-red); color: white; text-decoration: none; border-radius: 50px; font-family: 'Cinzel', serif; font-weight: 700; border: 2px solid var(--primary-gold);">Explore Our Services</a>
                 </div>
             </div>
         </div>

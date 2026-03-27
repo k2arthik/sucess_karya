@@ -15,8 +15,7 @@
                     </div>
                 </div>
                 <p class="about-text">
-                    Bridging the physical and spiritual worlds. We bring authentic Vedic rituals, performed by certified
-                    Pandits, directly to your home.
+                    Bridging the gap between the physical and spiritual realms, we bring Vedic Pujas—conducted by expert scholars—directly to your home.
                 </p>
                 <div class="social-icons">
                     <a href="#" class="social-link"><i class="fab fa-facebook-f"></i></a>
@@ -27,23 +26,26 @@
             </div>
 
             <!-- Column 2: Quick Links (Pillars) -->
-            <div class="footer-col links-col">
+            <div class="footer-col links-col" style="">
                 <h3 class="footer-heading">Quick Links</h3>
                 <ul class="footer-links">
-                    <li><a href="{% url 'services' %}"><i class="fas fa-caret-right"></i> Book a Puja</a></li>
-                    <li><a href="{% url 'blogs' %}"><i class="fas fa-caret-right"></i> Blogs</a></li>
+                    <li><a href="{% url 'about' %}"><i class="fas fa-caret-right"></i> Our Story</a></li>
                     <li><a href="{% url 'services' %}"><i class="fas fa-caret-right"></i> Puja Services</a></li>
-
+                    <li><a href="{% url 'photos' %}"><i class="fas fa-caret-right"></i> Photos</a></li>
+                    <li><a href="{% url 'videos' %}"><i class="fas fa-caret-right"></i> Videos</a></li>
+                    <li><a href="{% url 'blogs' %}"><i class="fas fa-caret-right"></i> Blogs</a></li>
+                    <li><a href="{% url 'contact' %}"><i class="fas fa-caret-right"></i> Contact Us</a></li>
                 </ul>
             </div>
             <!-- Column 3: Quick Links (Pillars) -->
             <div class="footer-col links-col">
-                <h3 class="footer-heading">Quick Links</h3>
+                <h3 class="footer-heading"> Puja Services</h3>
                 <ul class="footer-links">
-                    <li><a href="{% url 'about' %}"><i class="fas fa-caret-right"></i> Our Story</a></li>
-                    <li><a href="{% url 'contact' %}"><i class="fas fa-caret-right"></i> Contact Us</a></li>
-                    <li><a href="{% url 'photos' %}"><i class="fas fa-caret-right"></i> Photos</a></li>
-                    <li><a href="{% url 'videos' %}"><i class="fas fa-caret-right"></i> Videos</a></li>
+                    <li><a href="{% url 'service_detail' service_slug='ganapathi-homam' %}"><i class="fas fa-caret-right"></i> Ganapathi Homam</a></li>
+                    <li><a href="{% url 'service_detail' service_slug='saraswathi-pooja' %}"><i class="fas fa-caret-right"></i> Saraswathi Pooja</a></li>
+                    <li><a href="{% url 'service_detail' service_slug='satyanarayana-swamy-vratam' %}"><i class="fas fa-caret-right"></i> Satyanarayana Vratam</a></li>
+                    <li><a href="{% url 'service_detail' service_slug='gruhapravesham' %}"><i class="fas fa-caret-right"></i> Gruhapravesham</a></li>
+                    <li><a href="{% url 'service_detail' service_slug='navagraha-shanti' %}"><i class="fas fa-caret-right"></i> Navagraha Shanti</a></li>
                 </ul>
             </div>
 
@@ -67,7 +69,7 @@
             </div>
 
             <script>
-                document.getElementById('newsletterForm')?.addEventListener('submit', function(e) {
+                document.getElementById('newsletterForm')?.addEventListener('submit', function (e) {
                     e.preventDefault();
                     const emailInput = document.getElementById('newsletterEmail');
                     const statusDiv = document.getElementById('newsletterStatus');
@@ -90,25 +92,25 @@
                         method: 'POST',
                         body: formData
                     })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.status === 'success' || data.status === 'exists') {
-                            statusDiv.style.color = '#2ecc71';
-                            statusDiv.textContent = data.message || 'Successfully subscribed!';
-                            emailInput.value = '';
-                        } else {
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.status === 'success' || data.status === 'exists') {
+                                statusDiv.style.color = '#2ecc71';
+                                statusDiv.textContent = data.message || 'Successfully subscribed!';
+                                emailInput.value = '';
+                            } else {
+                                statusDiv.style.color = '#ff6b35';
+                                statusDiv.textContent = data.message || 'An error occurred. Please try again.';
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
                             statusDiv.style.color = '#ff6b35';
-                            statusDiv.textContent = data.message || 'An error occurred. Please try again.';
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        statusDiv.style.color = '#ff6b35';
-                        statusDiv.textContent = 'Connection error. Please try again.';
-                    })
-                    .finally(() => {
-                        btn.disabled = false;
-                    });
+                            statusDiv.textContent = 'Connection error. Please try again.';
+                        })
+                        .finally(() => {
+                            btn.disabled = false;
+                        });
                 });
             </script>
 
@@ -136,9 +138,11 @@
         position: relative;
         color: #e0d0b0;
         /* Sandalwood text */
-        padding: 40px 0 20px;
+        padding: 30px 0 15px;
+        /* Reduced from 40px 0 20px */
         overflow: hidden;
-        border-top: 5px solid #D4AF37;
+        border-top: 4px solid #D4AF37;
+        /* Slightly thinner border */
     }
 
     .temple-footer::after {
@@ -172,8 +176,9 @@
     .footer-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 40px;
-        margin-bottom: 20px;
+        gap: 30px;
+        /* Reduced from 40px */
+        margin-bottom: 15px;
     }
 
     .footer-col {
@@ -188,8 +193,9 @@
     .footer-logo {
         display: flex;
         align-items: center;
-        gap: 15px;
-        margin-bottom: 20px;
+        gap: 12px;
+        margin-bottom: 15px;
+        /* Reduced from 20px */
     }
 
     .om-icon {
@@ -212,10 +218,12 @@
 
     .about-text {
         font-family: 'Inter', sans-serif;
-        line-height: 1.6;
+        line-height: 1.5;
+        /* Tightened line-height */
         color: #aaa;
-        margin-bottom: 25px;
-        font-size: 0.95rem;
+        margin-bottom: 15px;
+        font-size: 0.9rem;
+        /* Slightly smaller font */
     }
 
     .social-icons {
@@ -224,8 +232,8 @@
     }
 
     .social-link {
-        width: 40px;
-        height: 40px;
+        width: 35px;
+        height: 35px;
         border: 1px solid #D32F2F;
         display: flex;
         align-items: center;
@@ -247,10 +255,12 @@
         font-family: 'Rozha One', serif;
         color: #F5E8BF;
         /* Light Gold */
-        font-size: 1.4rem;
-        margin-bottom: 20px;
+        font-size: 1.25rem;
+        /* Reduced from 1.4rem */
+        margin-bottom: 15px;
+        /* Reduced from 20px */
         border-bottom: 2px solid #D32F2F;
-        padding-bottom: 10px;
+        padding-bottom: 8px;
         display: inline-block;
     }
 
@@ -271,7 +281,7 @@
         transition: all 0.3s;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 19px;
     }
 
     .footer-links a i {
@@ -370,8 +380,8 @@
         background: #D4AF37;
         color: #1a0505;
         border: none;
-        width: 40px;
-        height: 40px;
+        width: 35px;
+        height: 35px;
         border-radius: 50%;
         cursor: pointer;
         transition: transform 0.3s;
@@ -397,13 +407,14 @@
     /* Bottom Bar */
     .footer-bottom {
         text-align: center;
-        margin-top: 20px;
+        margin-top: 15px;
+        /* Reduced from 20px */
     }
 
     .bottom-divider {
         height: 1px;
         background: linear-gradient(90deg, transparent, #D32F2F, transparent);
-        margin-bottom: 20px;
+        margin-bottom: 15px;
     }
 
     .copyright-row {

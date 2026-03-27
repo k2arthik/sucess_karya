@@ -16,20 +16,9 @@
             <div class="wcu-image-wrapper">
                 <img src="{% static 'images/gruhapravesam.jpeg' %}" alt="Sacred Ritual" class="wcu-main-img">
                 <!-- Floating badge -->
-                <div class="wcu-badge wcu-badge-top">
-                    <span class="wcu-badge-icon">🕉️</span>
-                    <div class="wcu-badge-text">
-                        <strong>1500+</strong>
-                        <span>Rituals Performed</span>
-                    </div>
-                </div>
-                <div class="wcu-badge wcu-badge-bottom">
-                    <span class="wcu-badge-icon">⭐</span>
-                    <div class="wcu-badge-text">
-                        <strong>4.9 / 5</strong>
-                        <span>Devotee Rating</span>
-                    </div>
-                </div>
+               
+                
+                
                 <!-- Glow ring -->
                 <div class="wcu-img-ring"></div>
             </div>
@@ -41,7 +30,7 @@
             <!-- Header -->
             <div class="wcu-header">
                 <span class="wcu-label">Our Promise</span>
-                <h2 class="wcu-title">Why Thousands Choose <span>Karya Siddhi</span></h2>
+                <h1 class="wcu-title">Why Thousands Choose <span>Karya Siddhi</span></h1>
                 <p class="wcu-desc">
                     We bridge the ancient wisdom of Vedic tradition with the ease of modern life — ensuring every ritual
                     is authentic, auspicious, and deeply personal.
@@ -293,11 +282,13 @@
 
     .wcu-title {
         font-family: 'Cinzel', serif;
-        font-size: 2.6rem;
+        font-size: 38px;
         font-weight: 700;
         color: #333;
         line-height: 1.25;
         margin-bottom: 16px;
+        display: block;
+        width: 100%;
     }
 
     .wcu-title span {
@@ -309,7 +300,7 @@
 
     .wcu-desc {
         font-family: 'Inter', sans-serif;
-        font-size: 0.97rem;
+        font-size: 16px;
         color: #666;
         line-height: 1.75;
         max-width: 500px;
@@ -429,13 +420,13 @@
     }
 
     @media (max-width: 680px) {
-        .wcu-title { font-size: 1.9rem; }
+        .wcu-title { font-size: 32px; }
         .wcu-features-grid { grid-template-columns: 1fr; }
         .wcu-section { padding: 60px 0; }
         .wcu-main-img { height: 320px; }
     }
 
     @media (max-width: 400px) {
-        .wcu-title { font-size: 1.6rem; }
+        .wcu-title { font-size: 28px; }
     }
 </style>
